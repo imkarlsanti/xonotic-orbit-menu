@@ -651,52 +651,54 @@ void ServerList_TypeSort_Click(entity btn, entity me)
 	me.controlledTextbox.keyUp(me.controlledTextbox, K_END, 0, 0);
 	//ServerList_Filter_Change(me.controlledTextbox, me);
 }
+// Called after the list was refiltered: only deselect the server shown in the
+// address box (which disables the Info... button) if the filters hid it.
+// An address typed in manually is kept as is.
+void ServerList_DeselectIfFiltered(entity me)
+{
+	string addr = me.ipAddressBox.text;
+	if(addr == "" || addr != me.selectedServer)
+		return;
+	int n = gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT);
+	for(int i = 0; i < n; ++i)
+		if(gethostcachestring(SLIST_FIELD_CNAME, i) == addr)
+			return; // still listed, keep it selected
+
+	me.ipAddressBox.setText(me.ipAddressBox, "");
+	me.ipAddressBox.cursorPos = 0;
+	me.ipAddressBoxFocused = -1;
+}
 void ServerList_Filter_Change(entity box, entity me)
 {
 	strfree(me.filterString);
 	if(box.text != "")
 		me.filterString = strzone(box.text);
 	me.refreshServerList(me, REFRESHSERVERLIST_REFILTER);
-
-	me.ipAddressBox.setText(me.ipAddressBox, "");
-	me.ipAddressBox.cursorPos = 0;
-	me.ipAddressBoxFocused = -1;
+	ServerList_DeselectIfFiltered(me);
 }
 void ServerList_Categories_Click(entity box, entity me)
 {
 	box.setChecked(box, autocvar_menu_slist_categories = !autocvar_menu_slist_categories);
 	me.refreshServerList(me, REFRESHSERVERLIST_RESORT);
-
-	me.ipAddressBox.setText(me.ipAddressBox, "");
-	me.ipAddressBox.cursorPos = 0;
-	me.ipAddressBoxFocused = -1;
+	ServerList_DeselectIfFiltered(me);
 }
 void ServerList_ShowEmpty_Click(entity box, entity me)
 {
 	box.setChecked(box, me.filterShowEmpty = !me.filterShowEmpty);
 	me.refreshServerList(me, REFRESHSERVERLIST_REFILTER);
-
-	me.ipAddressBox.setText(me.ipAddressBox, "");
-	me.ipAddressBox.cursorPos = 0;
-	me.ipAddressBoxFocused = -1;
+	ServerList_DeselectIfFiltered(me);
 }
 void ServerList_ShowFull_Click(entity box, entity me)
 {
 	box.setChecked(box, me.filterShowFull = !me.filterShowFull);
 	me.refreshServerList(me, REFRESHSERVERLIST_REFILTER);
-
-	me.ipAddressBox.setText(me.ipAddressBox, "");
-	me.ipAddressBox.cursorPos = 0;
-	me.ipAddressBoxFocused = -1;
+	ServerList_DeselectIfFiltered(me);
 }
 void ServerList_ShowLaggy_Click(entity box, entity me)
 {
 	box.setChecked(box, me.filterShowLaggy = !me.filterShowLaggy);
 	me.refreshServerList(me, REFRESHSERVERLIST_REFILTER);
-
-	me.ipAddressBox.setText(me.ipAddressBox, "");
-	me.ipAddressBox.cursorPos = 0;
-	me.ipAddressBoxFocused = -1;
+	ServerList_DeselectIfFiltered(me);
 }
 void XonoticServerList_setSortOrder(entity me, int fld, int direction)
 {
