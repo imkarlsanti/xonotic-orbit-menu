@@ -806,7 +806,8 @@ void m_draw(float width, float height)
 
 	if (menuNotTheFirstFrame <= 1) // only once per menu reload
 	{
-		if (Menu_Active && !autocvar_menu_no_music_nor_welcome)
+		// don't override the map music when the menu is reloaded during a match
+		if (Menu_Active && !autocvar_menu_no_music_nor_welcome && !(gamestatus & GAME_CONNECTED))
 		{
 			localcmd("cd loop $menu_cdtrack\n");
 
