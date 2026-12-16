@@ -1,0 +1,54 @@
+#pragma once
+
+#include "topictab.qh"
+
+// NOTE: file format similar to dialog_settings_graphics.qh, please keep in sync
+
+#include "dialog_settings_game_hud.qh"
+#include "dialog_settings_game_crosshair.qh"
+#include "dialog_settings_game_messages.qh"
+#include "dialog_settings_game_model.qh"
+#include "dialog_settings_game_waypoints.qh"
+#include "dialog_settings_game_weapons.qh"
+#include "dialog_settings_game_zooming.qh"
+#include <common/mutators/mutator/damagetext/ui_damagetext.qh>
+
+REGISTRY(GameSettings, 8)
+REGISTER_REGISTRY(GameSettings)
+REGISTRY_DEFINE_GET(GameSettings, NULL)
+#define REGISTER_GAME_SETTINGS(id, impl) TOPIC_REGISTER(GameSettings, id, impl)
+
+REGISTER_GAME_SETTINGS(HUD,        makeXonoticGameHUDSettingsTab());
+REGISTER_GAME_SETTINGS(Crosshair,  makeXonoticGameCrosshairSettingsTab());
+REGISTER_GAME_SETTINGS(Weapons,    makeXonoticGameWeaponsSettingsTab());
+REGISTER_GAME_SETTINGS(Waypoints,  makeXonoticGameWaypointsSettingsTab());
+REGISTER_GAME_SETTINGS(damagetext, makeXonoticDamageTextSettingsTab());
+REGISTER_GAME_SETTINGS(Zooming,    makeXonoticGameZoomingSettingsTab());
+REGISTER_GAME_SETTINGS(Models,     makeXonoticGameModelSettingsTab());
+REGISTER_GAME_SETTINGS(Messages,   makeXonoticGameMessageSettingsTab());
+#undef REGISTER_GAME_SETTINGS
+
+CLASS(GameSettingsSource, XonoticTopicTabSource)
+	METHOD(GameSettingsSource, getEntry, entity(entity this, int i, void(string name, string icon) returns));
+	METHOD(GameSettingsSource, getEntryTooltip, entity(entity this, int i, void(string theTooltip) returns));
+	METHOD(GameSettingsSource, reload, int(entity this, string filter));
+ENDCLASS(GameSettingsSource)
+
+CLASS(XonoticGameSettingsList, XonoticTopicTabList)
+	ATTRIB(XonoticGameSettingsList, alphaBG, float, 0);
+	ATTRIB(XonoticGameSettingsList, rowsPerItem, float, 2);
+	ATTRIB(XonoticGameSettingsList, source, DataSource, NEW(GameSettingsSource));
+	INIT(XonoticGameSettingsList)
+	{
+		this.configureXonoticListBox(this);
+		this.refilter(this);
+	}
+ENDCLASS(XonoticGameSettingsList)
+
+CLASS(XonoticGameSettingsTab, XonoticTopicTab)
+	ATTRIB(XonoticGameSettingsTab, intendedWidth, float, 0.9);
+	ATTRIB(XonoticGameSettingsTab, rows, float, 15.5);
+	ATTRIB(XonoticGameSettingsTab, columns, float, 6.5);
+	ATTRIB(XonoticGameSettingsTab, topicList, entity, NEW(XonoticGameSettingsList));
+ENDCLASS(XonoticGameSettingsTab)
+entity makeXonoticGameSettingsTab();
