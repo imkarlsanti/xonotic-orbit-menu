@@ -29,7 +29,7 @@ Version 0.1, the first release.
 
 ## Install
 
-Download `zzz-orbit-menu-0.1.pk3` from [Releases](../../releases), then pick one of these two ways.
+Download `zzz-orbit-menu-0.1.1.pk3` from [Releases](../../releases), then pick one of these two ways.
 
 ### A. Quick: the data folder
 
@@ -55,6 +55,10 @@ This keeps the mod and its settings apart from your normal game.
 
 Started this way, the game saves everything (settings, screenshots, demos) in `mods/`. The first time, it starts from a copy of your normal settings. When you start the game normally, nothing from `mods/` is loaded. To remove everything, delete the `mods` folder.
 
+### Updating
+
+Delete the old `zzz-orbit-menu-*.pk3` before copying the new one. The game loads the `.pk3` files in alphabetical order and the last one wins, and `zzz-orbit-menu-0.1.pk3` comes after `zzz-orbit-menu-0.1.1.pk3`, so the old version would keep winning.
+
 ## Compatibility
 
 - Orbit is built from the source of the Xonotic 0.8.6 autobuild of 2026-12-13 and was tested on Linux with that version.
@@ -78,7 +82,7 @@ You need:
 
 ```bash
 XONOTIC_DIR=/path/to/Xonotic scripts/build-gmqcc.sh   # once: builds build/gmqcc
-XONOTIC_DIR=/path/to/Xonotic scripts/build-mod.sh     # builds build/zzz-orbit-menu-0.1.pk3
+XONOTIC_DIR=/path/to/Xonotic scripts/build-mod.sh     # builds build/zzz-orbit-menu-0.1.1.pk3
 ```
 
 `scripts/run-game.sh` starts the game with a test profile in `testuser/`, without touching your own settings. The scripts in `scripts/tests/` drive the menu from the console; they need a menu built with the test commands from `scripts/tests/orbittest.patch`, which `scripts/tests/build-test-menu.sh` builds.

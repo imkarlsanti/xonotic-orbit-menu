@@ -29,7 +29,7 @@ Versión 0.1, la primera.
 
 ## Instalación
 
-Descarga `zzz-orbit-menu-0.1.pk3` de [Releases](../../releases) y elige una de estas dos formas.
+Descarga `zzz-orbit-menu-0.1.1.pk3` de [Releases](../../releases) y elige una de estas dos formas.
 
 ### A. Rápida: la carpeta data
 
@@ -55,6 +55,10 @@ Así el mod y sus ajustes quedan separados de tu juego normal.
 
 Abierto así, el juego guarda todo (ajustes, capturas, demos) en `mods/`. La primera vez parte de una copia de tus ajustes normales. Si abres el juego como siempre, no carga nada de `mods/`. Para quitarlo todo, borra la carpeta `mods`.
 
+### Actualizar
+
+Borra el `zzz-orbit-menu-*.pk3` anterior antes de copiar el nuevo. El juego carga los `.pk3` en orden alfabético y gana el último, y `zzz-orbit-menu-0.1.pk3` va después de `zzz-orbit-menu-0.1.1.pk3`, así que la versión vieja seguiría mandando.
+
 ## Compatibilidad
 
 - Orbit está compilado a partir del código de la autobuild de Xonotic 0.8.6 del 13-12-2026 y se probó en Linux con esa versión.
@@ -78,7 +82,7 @@ Necesitas:
 
 ```bash
 XONOTIC_DIR=/ruta/a/Xonotic scripts/build-gmqcc.sh   # una vez: compila build/gmqcc
-XONOTIC_DIR=/ruta/a/Xonotic scripts/build-mod.sh     # genera build/zzz-orbit-menu-0.1.pk3
+XONOTIC_DIR=/ruta/a/Xonotic scripts/build-mod.sh     # genera build/zzz-orbit-menu-0.1.1.pk3
 ```
 
 `scripts/run-game.sh` abre el juego con un perfil de prueba en `testuser/`, sin tocar tus ajustes. Los scripts de `scripts/tests/` manejan el menú desde la consola; necesitan un menú compilado con los comandos de prueba de `scripts/tests/orbittest.patch`, que genera `scripts/tests/build-test-menu.sh`.
