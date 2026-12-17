@@ -63,3 +63,4 @@ ENDCLASS(XonoticOrbitHome)
 entity makeXonoticOrbitHome(entity mainwin);
 void Orbit_fitHome(entity mainwin);
 void Orbit_OpenTarget(entity btn, entity target);
+void Orbit_selectSectionOf(entity home, entity dlg);

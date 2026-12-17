@@ -74,6 +74,22 @@ void Orbit_OpenTarget(entity btn, entity target)
 		Orbit_clickTabs(target, dlg);
 }
 
+// show the section that belongs to a section dialog (e.g. Quit when F10 opens it)
+void Orbit_selectSectionOf(entity home, entity dlg)
+{
+	for (int i = 0; i < ORBIT_SECTIONS; ++i)
+		if (orbit_dialog[i] == dlg && home.section != i)
+			home.selectSection(home, i);
+}
+
+// clicking a section opens its dialog; select the section right away, even if
+// the pointer hasn't rested on it long enough for the hover to switch it
+void Orbit_NavClick(entity btn, entity dlg)
+{
+	Orbit_selectSectionOf(btn.parent, dlg);
+	DialogOpenButton_Click(btn, dlg);
+}
+
 void Orbit_RunCommand(entity btn, entity unused)
 {
 	localcmd("\n", btn.orbitCmd, "\n");
@@ -127,7 +143,7 @@ void XonoticOrbitButton_showNotify(entity me)
 
 void XonoticOrbitButton_playClickSound(entity me)
 {
-	if (me.onClick == DialogOpenButton_Click || me.onClick == Orbit_OpenTarget)
+	if (me.onClick == Orbit_NavClick || me.onClick == Orbit_OpenTarget)
 		m_play_click_sound(MENU_SOUND_OPEN);
 	else
 		m_play_click_sound(MENU_SOUND_EXECUTE);
@@ -709,7 +725,7 @@ void XonoticOrbitHome_configureOrbitHome(entity me, entity mainwin)
 	{
 		orbit_nav[i] = e = Orbit_makeButton(me, ((i < 4) ? ORBIT_NAV : ORBIT_SMALL), i);
 		e.orbitNumber = strzone(sprintf("%02d", i + 1));
-		e.onClick = DialogOpenButton_Click;
+		e.onClick = Orbit_NavClick;
 		e.onClickEntity = orbit_dialog[i];
 		me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
 	}

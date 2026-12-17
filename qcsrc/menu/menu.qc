@@ -1038,6 +1038,7 @@ void m_activate_window(entity wnd)
 			if (wnd.ModalController_state != 1)
 			{
 				par.initializeDialog(par, main.mainNexposee);
+				Orbit_selectSectionOf(main.mainNexposee, wnd);
 				DialogOpenButton_Click(NULL, wnd);
 			}
 		}
