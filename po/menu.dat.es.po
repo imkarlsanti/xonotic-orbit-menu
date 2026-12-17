@@ -1,0 +1,156 @@
+# Traducción al español de las cadenas nuevas del menú Orbit.
+# Se combina con common.es.po del juego (este archivo gana si una cadena está en ambos).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+msgid "ACTIONS"
+msgstr "ACCIONES"
+
+msgid "ALL SETTINGS"
+msgstr "TODOS LOS AJUSTES"
+
+msgid "Bots, campaign and offline matches"
+msgstr "Bots, campaña y partidas sin conexión"
+
+msgid "Browse online servers and join a match"
+msgstr "Explora los servidores y únete a una partida"
+
+msgid "Close Xonotic now"
+msgstr "Cerrar Xonotic ahora"
+
+msgid "Create a match"
+msgstr "Crear una partida"
+
+msgid "CREDITS"
+msgstr "CRÉDITOS"
+
+msgid "Custom match"
+msgstr "Partida personalizada"
+
+msgid "Demos, screenshots and music"
+msgstr "Demos, capturas y música"
+
+msgid "Developers, artists and contributors"
+msgstr "Desarrolladores, artistas y colaboradores"
+
+msgid "Every option, sorted by topic"
+msgstr "Todas las opciones, ordenadas por tema"
+
+msgid "FIND A SERVER"
+msgstr "BUSCAR SERVIDOR"
+
+msgid "Find a server and fight players from all over the world, or host your own match to play with friends."
+msgstr "Busca un servidor y enfréntate a jugadores de todo el mundo, o crea tu propia partida para jugar con amigos."
+
+msgid "Game guide"
+msgstr "Guía del juego"
+
+msgid "Graphics"
+msgstr "Gráficos"
+
+msgid "Guide"
+msgstr "Guía"
+
+msgid "Menu Skin"
+msgstr "Skin del menú"
+
+msgid "Graphics, controls and audio"
+msgstr "Gráficos, controles y audio"
+
+msgid "INSTANT ACTION"
+msgstr "ACCIÓN INMEDIATA"
+
+msgid "Keyboard and mouse"
+msgstr "Teclado y ratón"
+
+msgid "Leave the current match"
+msgstr "Abandonar la partida actual"
+
+msgid "MAIN MENU"
+msgstr "MENÚ PRINCIPAL"
+
+msgid "MEDIA"
+msgstr "MULTIMEDIA"
+
+msgid "MULTIPLAYER"
+msgstr "MULTIJUGADOR"
+
+msgid "Music player"
+msgstr "Reproductor de música"
+
+msgid "NAVIGATE"
+msgstr "NAVEGAR"
+
+msgid "NOW PLAYING"
+msgstr "SONANDO"
+
+msgid "OFFLINE"
+msgstr "SIN CONEXIÓN"
+
+msgid "ONLINE"
+msgstr "EN LÍNEA"
+
+msgid "Online servers, your matches and profile"
+msgstr "Servidores en línea, tus partidas y tu perfil"
+
+msgid "OPEN"
+msgstr "ABRIR"
+
+msgid "Player profile"
+msgstr "Perfil del jugador"
+
+msgid "QUIT"
+msgstr "SALIR"
+
+msgid "QUIT GAME"
+msgstr "SALIR DEL JUEGO"
+
+msgid "Random map and game mode, against bots"
+msgstr "Mapa y modo al azar, contra bots"
+
+msgid "REPLAYS"
+msgstr "REPETICIONES"
+
+msgid "Replays of recorded matches"
+msgstr "Repeticiones de partidas grabadas"
+
+msgid "SESSION"
+msgstr "SESIÓN"
+
+msgid "SETTINGS"
+msgstr "AJUSTES"
+
+msgid "SINGLEPLAYER"
+msgstr "UN JUGADOR"
+
+msgid "SYSTEM"
+msgstr "SISTEMA"
+
+msgid "TEAM"
+msgstr "EQUIPO"
+
+msgid "Tune graphics, controls, audio and gameplay. Most changes apply right away."
+msgstr "Ajusta los gráficos, los controles, el audio y la jugabilidad. La mayoría de los cambios se aplican al instante."
+
+msgid "VIEW CREDITS"
+msgstr "VER CRÉDITOS"
+
+msgid "VIEW PROFILE"
+msgstr "VER PERFIL"
+
+msgid "Warm up against bots in a random match, play through the campaign or set up your own game with any map and rules."
+msgstr "Calienta contra bots en una partida al azar, juega la campaña o arma tu propia partida con el mapa y las reglas que quieras."
+
+msgid "WATCH DEMOS"
+msgstr "VER DEMOS"
+
+msgid "Watch recorded matches, browse your screenshots and listen to the Xonotic soundtrack."
+msgstr "Mira partidas grabadas, revisa tus capturas y escucha la banda sonora de Xonotic."
+
+msgid "Xonotic is a free and open-source game, made by volunteers since 2010."
+msgstr "Xonotic es un juego libre y de código abierto, hecho por voluntarios desde 2010."
+
+msgid "Your settings are saved automatically when you quit."
+msgstr "Tus ajustes se guardan automáticamente al salir."

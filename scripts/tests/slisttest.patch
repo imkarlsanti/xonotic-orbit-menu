@@ -1,0 +1,58 @@
+diff --git a/qcsrc/menu/command/menu_cmd.qc b/qcsrc/menu/command/menu_cmd.qc
+index d2902df..542b61b 100644
+--- a/qcsrc/menu/command/menu_cmd.qc
++++ b/qcsrc/menu/command/menu_cmd.qc
+@@ -8,6 +8,40 @@
+ 
+ #include <common/command/_mod.qh>
+ 
++// TEST ONLY (scripts/tests/slisttest.patch): drives the server list filters
++// from the console and prints what the player would see.
++#include <menu/xonotic/serverlist.qh>
++#include <menu/xonotic/checkbox.qh>
++void SlistTest()
++{
++	entity sl = find(NULL, classname, "XonoticServerList");
++	if (!sl) { LOG_INFO("TEST: no server list"); return; }
++	string what = argv(1);
++	if (what == "select")
++		sl.setSelected(sl, 0);
++	else if (what == "laggy")
++		ServerList_ShowLaggy_Click(find(NULL, controlledCvar, "menu_slist_showlaggy"), sl);
++	else if (what == "categories")
++		ServerList_Categories_Click(find(NULL, controlledCvar, "menu_slist_categories"), sl);
++	else if (what == "filter")
++	{
++		entity box = sl.controlledTextbox;
++		box.setText(box, argv(2));
++		ServerList_Filter_Change(box, sl);
++	}
++	else if (what == "manual")
++		sl.ipAddressBox.setText(sl.ipAddressBox, argv(2));
++
++	int n = gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT);
++	bool listed = false;
++	for (int i = 0; i < n; ++i)
++		if (gethostcachestring(SLIST_FIELD_CNAME, i) == sl.selectedServer)
++			listed = true;
++	LOG_INFOF("TEST: %s %s | servers=%d listed=%d address=\"%s\" join=%s info=%s",
++		what, argv(2), n, listed, sl.ipAddressBox.text,
++		(sl.connectButton.disabled ? "off" : "on"), (sl.infoButton.disabled ? "off" : "on"));
++}
++
+ .void(entity me, int argsbuf) readInputArgs;
+ .entity firstChild, nextSibling;
+ 
+@@ -64,6 +98,12 @@ void GameCommand(string theCommand)
+ 
+ 	if (GenericCommand(theCommand)) return;
+ 
++	if (argv(0) == "slisttest") // TEST ONLY, see scripts/tests/slisttest.patch
++	{
++		SlistTest();
++		return;
++	}
++
+ 	if (argv(0) == "sync")
+ 	{
+ 		m_sync();
