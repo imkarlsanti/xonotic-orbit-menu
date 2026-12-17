@@ -265,16 +265,24 @@ def button(state, w=256, h=64, cut=10):
 
 
 def buttongray(state, w=256, h=64, cut=10):
+    """Botón que el juego tiñe con un color (rojo en «Sí» al salir, verde en «Unirse»...).
+    Va en grises con el estilo de los demás: borde claro y placa oscura con degradado,
+    así al teñirlo queda un borde de color sobre fondo oscuro en vez de un bloque plano."""
     cv = Canvas(w, h)
     box, cuts = (0, 0, w, h), (cut, 0, cut, 0)
     k = h / 64
-    spec = {
-        "n": ((235, 235, 235, 200), (70, 70, 70, 215), 1.3 * k),
-        "f": ((255, 255, 255, 255), (120, 120, 120, 228), 1.8 * k),
-        "c": ((255, 255, 255, 255), (175, 175, 175, 235), 1.8 * k),
-        "d": ((200, 200, 200, 90), (60, 60, 60, 130), 1.3 * k),
-    }[state]
-    cv.plate(box, cuts, ("solid", spec[0]), ("solid", spec[1]), spec[2])
+    g = lambda v, a: (v, v, v, a)
+    edge = lambda left, right, a: ("grad", "x", [(0, g(left, a)), (1, g(right, a))])
+    fill = lambda left, right, a: ("grad", "x", [(0, g(left, a)), (0.6, g((left + right) // 2, a)), (1, g(right, a))])
+    if state == "n":
+        cv.plate(box, cuts, edge(235, 150, 225), fill(72, 24, 232), 1.4 * k)
+    elif state == "f":
+        cv.plate(box, cuts, edge(255, 205, 255), fill(125, 42, 240), 1.9 * k)
+        marker(cv, 3 * k, 0.34 * h, 6 * k, 0.66 * h, color=g(255, 255), glow=g(255, 160), radius=2)
+    elif state == "c":
+        cv.plate(box, cuts, edge(255, 235, 255), fill(180, 80, 245), 1.9 * k)
+    elif state == "d":
+        cv.plate(box, cuts, edge(165, 110, 110), fill(46, 18, 150), 1.3 * k)
     return cv.done()
 
 
