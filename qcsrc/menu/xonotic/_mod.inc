@@ -109,6 +109,7 @@
 #include <menu/xonotic/mixedslider.qc>
 #include <menu/xonotic/mutatortab.qc>
 #include <menu/xonotic/nexposee.qc>
+#include <menu/xonotic/orbit.qc>
 #include <menu/xonotic/picker.qc>
 #include <menu/xonotic/playerlist.qc>
 #include <menu/xonotic/playermodel.qc>

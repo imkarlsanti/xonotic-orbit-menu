@@ -1,0 +1,745 @@
+#include "orbit.qh"
+
+#include "mainwindow.qh"
+#include "leavematchbutton.qh"
+#include "../item/modalcontroller.qh"
+
+// La composición se diseña sobre 1600x900 «píxeles de diseño» y se escala
+// para que quepa en la pantalla (se centra si sobra espacio).
+const float ORBIT_W = 1600;
+const float ORBIT_H = 900;
+
+// paleta
+const vector ORBIT_C_TEXT    = '0.81 0.90 1';
+const vector ORBIT_C_SUB     = '0.56 0.70 0.84';
+const vector ORBIT_C_SUB_F   = '0.85 0.93 1';
+const vector ORBIT_C_NUM     = '0.44 0.61 0.79';
+const vector ORBIT_C_NUM_F   = '1 0.70 0.42';
+const vector ORBIT_C_ORANGE  = '1 0.54 0.16';
+const vector ORBIT_C_KICKER  = '1 0.65 0.32';
+const vector ORBIT_C_LABEL   = '0.56 0.73 0.90';
+const vector ORBIT_C_DESC    = '0.72 0.83 0.93';
+const vector ORBIT_C_CTA     = '1 0.96 0.93';
+const vector ORBIT_C_CTA_SUB = '1 0.88 0.76';
+const vector ORBIT_C_ROW     = '0.84 0.92 1';
+const vector ORBIT_C_LINE    = '0.47 0.75 1';
+const vector ORBIT_C_BRACKET = '0.35 0.72 1';
+const vector ORBIT_C_NAME    = '1 0.82 0.54';
+
+// acciones de los botones del panel
+const int ORBIT_ACT_NONE = 0;
+const int ORBIT_ACT_OPEN = 1;
+const int ORBIT_ACT_INSTANT = 2;
+const int ORBIT_ACT_CMD = 3;
+
+void InstantAction_LoadMap(entity btn, entity dummy);
+
+entity orbit_nav[ORBIT_SECTIONS];
+
+// destinos que abren los botones (se buscan una vez, al crear el menú)
+entity orbit_t_campaign, orbit_t_create, orbit_t_guide, orbit_t_servers, orbit_t_profile;
+entity orbit_t_demos, orbit_t_screenshots, orbit_t_music, orbit_t_settings, orbit_t_graphics;
+entity orbit_t_input, orbit_t_audio, orbit_t_credits;
+
+// ---------------------------------------------------------------- utilidades
+
+entity Orbit_findClass(string cname)
+{
+	return find(NULL, classname, cname);
+}
+
+// abre el diálogo que contiene a «target» encima de la pantalla de inicio y,
+// si «target» es una pestaña, la selecciona (también pestañas anidadas)
+void Orbit_clickTabs(entity wnd, entity stop)
+{
+	if (wnd == stop || !wnd.parent)
+		return;
+	Orbit_clickTabs(wnd.parent, stop);
+	if (wnd.parent.instanceOfModalController && wnd.tabSelectingButton)
+		TabButton_Click(wnd.tabSelectingButton, wnd);
+}
+
+void Orbit_OpenTarget(entity btn, entity target)
+{
+	if (!target)
+		return;
+	entity dlg = target;
+	while (dlg.parent && dlg.parent != main)
+		dlg = dlg.parent;
+	if (dlg.parent != main)
+		return;
+	if (dlg.ModalController_state != 1)
+		DialogOpenButton_Click(btn, dlg);
+	if (target != dlg)
+		Orbit_clickTabs(target, dlg);
+}
+
+void Orbit_RunCommand(entity btn, entity unused)
+{
+	localcmd("\n", btn.orbitCmd, "\n");
+}
+
+void Orbit_InstantAction(entity btn, entity unused)
+{
+	InstantAction_LoadMap(btn, NULL);
+}
+
+// texto con espaciado entre letras; devuelve el ancho dibujado
+float Orbit_spacedWidth(string s, vector fs, float spacing)
+{
+	float w = 0;
+	int n = strlen(s);
+	for (int i = 0; i < n; ++i)
+		w += draw_TextWidth(substring(s, i, 1), false, fs) + spacing;
+	return (n > 0) ? w - spacing : 0;
+}
+
+float Orbit_drawSpaced(vector o, string s, vector fs, vector col, float a, float spacing)
+{
+	float x0 = o.x;
+	int n = strlen(s);
+	for (int i = 0; i < n; ++i)
+	{
+		string c = substring(s, i, 1);
+		draw_Text(o, c, fs, col, a, false);
+		o.x += draw_TextWidth(c, false, fs) + spacing;
+	}
+	return o.x - x0;
+}
+
+// placa de 3 tramos cuya textura lleva un margen transparente para el brillo:
+// la parte visible ocupa todo el botón y el margen queda por fuera
+void Orbit_drawPlate(entity me, string pic, float padFrac, float a)
+{
+	float th = me.size.y / (1 - 2 * padFrac);
+	float pad = th * padFrac;
+	vector o = eX * (-pad / me.size.x) + eY * (-pad / me.size.y);
+	vector sz = eX * (1 + 2 * pad / me.size.x) + eY * (1 + 2 * pad / me.size.y);
+	draw_ButtonPicture(o, pic, sz, '1 1 1', a);
+}
+
+// ---------------------------------------------------------------- botones
+
+void XonoticOrbitButton_showNotify(entity me)
+{
+	me.focusable = (!me.disabled && !me.orbitHidden);
+}
+
+void XonoticOrbitButton_playClickSound(entity me)
+{
+	if (me.onClick == DialogOpenButton_Click || me.onClick == Orbit_OpenTarget)
+		m_play_click_sound(MENU_SOUND_OPEN);
+	else
+		m_play_click_sound(MENU_SOUND_EXECUTE);
+}
+
+void XonoticOrbitButton_draw(entity me)
+{
+	entity home = me.orbitHome;
+	float k = home.orbitScale;
+	vector px = eX * (k / me.size.x) + eY * (k / me.size.y); // 1 px de diseño en coordenadas del botón
+	vector p = '0 0 0', fs = '0 0 0';
+	string st;
+	bool hot;
+
+	me.focusable = (!me.disabled && !me.orbitHidden);
+
+	float save = draw_alpha;
+	if (me.disabled)
+		draw_alpha *= me.disabledAlpha;
+
+	bool isPressed = (me.forcePressed || me.pressed || me.clickTime > 0);
+	hot = me.focused;
+	if ((me.orbitKind == ORBIT_NAV || me.orbitKind == ORBIT_SMALL) && home.section == me.orbitIndex)
+		hot = true;
+	if (me.disabled)
+		st = "_d";
+	else if (isPressed)
+		st = "_c";
+	else if (hot)
+		st = "_f";
+	else
+		st = "_n";
+
+	switch (me.orbitKind)
+	{
+		case ORBIT_NAV:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "nav", st), 12 / 128, 1);
+			fs = px * 15;
+			p = px * 24; p.y = 20 * px.y;
+			draw_Text(p, me.orbitNumber, fs, ((hot || isPressed) ? ORBIT_C_NUM_F : ORBIT_C_NUM), 1, false);
+			draw_beginBoldFont();
+			fs = px * 27;
+			p.x = 66 * px.x; p.y = 14 * px.y;
+			Orbit_drawSpaced(p, me.orbitTitle, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_TEXT), 1, 3 * px.x);
+			draw_endBoldFont();
+			fs = px * 15;
+			p.y = 52 * px.y;
+			draw_Text(p, me.orbitSubtitle, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
+			break;
+		case ORBIT_SMALL:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "nav", st), 12 / 128, 1);
+			fs = px * 15;
+			p.x = 22 * px.x; p.y = 0.5 - 0.5 * fs.y;
+			draw_Text(p, me.orbitNumber, fs, ((hot || isPressed) ? ORBIT_C_NUM_F : ORBIT_C_NUM), 1, false);
+			draw_beginBoldFont();
+			fs = px * 18;
+			p.x = 60 * px.x; p.y = 0.5 - 0.5 * fs.y;
+			Orbit_drawSpaced(p, me.orbitTitle, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_TEXT), 1, 2 * px.x);
+			draw_endBoldFont();
+			break;
+		case ORBIT_CTA:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "cta", st), 12 / 128, 1);
+			draw_beginBoldFont();
+			fs = px * 30;
+			p.x = 40 * px.x; p.y = 20 * px.y;
+			Orbit_drawSpaced(p, me.orbitTitle, fs, ORBIT_C_CTA, 1, 3 * px.x);
+			draw_endBoldFont();
+			fs = px * 16;
+			p.y = 62 * px.y;
+			draw_Text(p, me.orbitSubtitle, fs, ORBIT_C_CTA_SUB, 1, false);
+			break;
+		case ORBIT_ROW:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "row", st), 4 / 128, 1);
+			fs = px * 18;
+			p.x = 28 * px.x; p.y = 0.5 - 0.5 * fs.y;
+			draw_Text(p, me.orbitTitle, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_ROW), 1, false);
+			break;
+		case ORBIT_CHIP:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "chip", (st == "_d") ? "_n" : st), 4 / 128, 1);
+			fs = px * 17;
+			p.x = 80 * px.x; p.y = 12 * px.y;
+			string nm = cvar_string("_cl_name");
+			nm = draw_TextShortenToWidth(nm, 1 - p.x - 14 * px.x, true, fs);
+			draw_Text(p, nm, fs, ORBIT_C_NAME, 1, true);
+			fs = px * 13;
+			p.y = 38 * px.y;
+			Orbit_drawSpaced(p, _("VIEW PROFILE"), fs, (hot ? ORBIT_C_SUB_F : ORBIT_C_LABEL), 1, 2 * px.x);
+			break;
+	}
+
+	draw_alpha = save;
+
+	// pulsación con teclado: se ejecuta con un pequeño retraso (igual que Button)
+	if (me.clickTime > 0 && me.clickTime <= frametime)
+	{
+		if (!me.disabled && me.onClick)
+			me.onClick(me, me.onClickEntity);
+	}
+	me.clickTime -= frametime;
+}
+
+entity Orbit_makeButton(entity home, int kind, int idx)
+{
+	entity b = NEW(XonoticOrbitButton);
+	b.orbitKind = kind;
+	b.orbitIndex = idx;
+	b.orbitHome = home;
+	b.srcMulti = 1;
+	return b;
+}
+
+void Orbit_setAction(entity home, entity b, string title, string sub, int act, entity target, string cmd)
+{
+	b.orbitTitle = title;
+	b.orbitSubtitle = sub;
+	b.orbitCmd = cmd;
+	b.onClickEntity = target;
+	b.forcePressed = false;
+	switch (act)
+	{
+		case ORBIT_ACT_OPEN: b.onClick = Orbit_OpenTarget; break;
+		case ORBIT_ACT_INSTANT: b.onClick = Orbit_InstantAction; break;
+		case ORBIT_ACT_CMD: b.onClick = Orbit_RunCommand; break;
+		default: b.onClick = func_null; break;
+	}
+	b.orbitHidden = (act == ORBIT_ACT_NONE || (act == ORBIT_ACT_OPEN && !target));
+	b.disabled = b.orbitHidden;
+	b.focusable = !b.orbitHidden;
+	if (b.orbitHidden && home.focusedChild == b)
+		home.setFocus(home, NULL);
+}
+
+// ---------------------------------------------------------------- secciones
+
+string Orbit_sectionKicker(int s)
+{
+	switch (s)
+	{
+		case 0: return _("OFFLINE");
+		case 1: return _("ONLINE");
+		case 2: return _("REPLAYS");
+		case 3: return _("SYSTEM");
+		case 4: return _("TEAM");
+		default: return _("SESSION");
+	}
+}
+
+string Orbit_sectionDescription(int s)
+{
+	switch (s)
+	{
+		case 0: return _("Warm up against bots in a random match, play through the campaign or set up your own game with any map and rules.");
+		case 1: return _("Find a server and fight players from all over the world, or host your own match to play with friends.");
+		case 2: return _("Watch recorded matches, browse your screenshots and listen to the Xonotic soundtrack.");
+		case 3: return _("Tune graphics, controls, audio and gameplay. Most changes apply right away.");
+		case 4: return _("Xonotic is a free and open-source game, made by volunteers since 2010.");
+		default: return _("Your settings are saved automatically when you quit.");
+	}
+}
+
+void XonoticOrbitHome_selectSection(entity me, int s)
+{
+	me.section = s;
+	me.sectionTime = time;
+	switch (s)
+	{
+		case 0:
+			Orbit_setAction(me, me.cta, _("INSTANT ACTION"), _("Random map and game mode, against bots"), ORBIT_ACT_INSTANT, NULL, "");
+			Orbit_setAction(me, me.row0, _("Campaign"), "", ORBIT_ACT_OPEN, orbit_t_campaign, "");
+			Orbit_setAction(me, me.row1, _("Custom match"), "", ORBIT_ACT_OPEN, orbit_t_create, "");
+			Orbit_setAction(me, me.row2, _("Game guide"), "", ORBIT_ACT_OPEN, orbit_t_guide, "");
+			break;
+		case 1:
+			Orbit_setAction(me, me.cta, _("FIND A SERVER"), _("Browse online servers and join a match"), ORBIT_ACT_OPEN, orbit_t_servers, "");
+			Orbit_setAction(me, me.row0, _("Create a match"), "", ORBIT_ACT_OPEN, orbit_t_create, "");
+			Orbit_setAction(me, me.row1, _("Player profile"), "", ORBIT_ACT_OPEN, orbit_t_profile, "");
+			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
+			break;
+		case 2:
+			Orbit_setAction(me, me.cta, _("WATCH DEMOS"), _("Replays of recorded matches"), ORBIT_ACT_OPEN, orbit_t_demos, "");
+			Orbit_setAction(me, me.row0, _("Screenshots"), "", ORBIT_ACT_OPEN, orbit_t_screenshots, "");
+			Orbit_setAction(me, me.row1, _("Music player"), "", ORBIT_ACT_OPEN, orbit_t_music, "");
+			Orbit_setAction(me, me.row2, _("Game guide"), "", ORBIT_ACT_OPEN, orbit_t_guide, "");
+			break;
+		case 3:
+			Orbit_setAction(me, me.cta, _("ALL SETTINGS"), _("Every option, sorted by topic"), ORBIT_ACT_OPEN, orbit_t_settings, "");
+			Orbit_setAction(me, me.row0, _("Graphics"), "", ORBIT_ACT_OPEN, orbit_t_graphics, "");
+			Orbit_setAction(me, me.row1, _("Keyboard and mouse"), "", ORBIT_ACT_OPEN, orbit_t_input, "");
+			Orbit_setAction(me, me.row2, _("Audio"), "", ORBIT_ACT_OPEN, orbit_t_audio, "");
+			break;
+		case 4:
+			Orbit_setAction(me, me.cta, _("VIEW CREDITS"), _("Developers, artists and contributors"), ORBIT_ACT_OPEN, orbit_t_credits, "");
+			Orbit_setAction(me, me.row0, "", "", ORBIT_ACT_NONE, NULL, "");
+			Orbit_setAction(me, me.row1, "", "", ORBIT_ACT_NONE, NULL, "");
+			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
+			break;
+		default:
+			Orbit_setAction(me, me.cta, _("QUIT GAME"), _("Close Xonotic now"), ORBIT_ACT_CMD, NULL, "quit");
+			me.leaveVisible = boolean(gamestatus & (GAME_ISSERVER | GAME_CONNECTED));
+			if (me.leaveVisible)
+				Orbit_setAction(me, me.row0, _("Leave the current match"), "", ORBIT_ACT_CMD, NULL, LEAVEMATCH_CMD);
+			else
+				Orbit_setAction(me, me.row0, "", "", ORBIT_ACT_NONE, NULL, "");
+			Orbit_setAction(me, me.row1, "", "", ORBIT_ACT_NONE, NULL, "");
+			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
+			break;
+	}
+}
+
+// ---------------------------------------------------------------- distribución
+
+vector Orbit_pos(entity me, float x, float y)
+{
+	vector v;
+	v.x = (me.orbitOrigin.x + x * me.orbitScale) / me.size.x;
+	v.y = (me.orbitOrigin.y + y * me.orbitScale) / me.size.y;
+	v.z = 0;
+	return v;
+}
+
+vector Orbit_size(entity me, float w, float h)
+{
+	vector v;
+	v.x = w * me.orbitScale / me.size.x;
+	v.y = h * me.orbitScale / me.size.y;
+	v.z = 0;
+	return v;
+}
+
+void Orbit_place(entity me, entity e, float x, float y, float w, float h)
+{
+	e.Container_origin = Orbit_pos(me, x, y);
+	e.Container_size = Orbit_size(me, w, h);
+}
+
+// panel derecho
+const float ORBIT_PX = 680;
+const float ORBIT_PY = 160;
+const float ORBIT_PW = 864;
+const float ORBIT_PH = 668;
+
+void XonoticOrbitHome_resizeNotify(entity me, vector relOrigin, vector relSize, vector absOrigin, vector absSize)
+{
+	me.size = absSize;
+	float k = min(absSize.y / ORBIT_H, absSize.x / ORBIT_W);
+	me.orbitScale = k;
+	me.orbitOrigin = eX * (0.5 * (absSize.x - ORBIT_W * k)) + eY * (0.5 * (absSize.y - ORBIT_H * k));
+
+	Orbit_place(me, me.chip, ORBIT_W - 56 - 340, 30, 340, 68);
+	for (int i = 0; i < 4; ++i)
+		Orbit_place(me, orbit_nav[i], 64, 188 + i * 100, 560, 88);
+	Orbit_place(me, orbit_nav[4], 64, 592, 274, 56);
+	Orbit_place(me, orbit_nav[5], 64 + 286, 592, 274, 56);
+
+	Orbit_place(me, me.cta, ORBIT_PX + 48, ORBIT_PY + 262, ORBIT_PW - 96, 104);
+	Orbit_place(me, me.row0, ORBIT_PX + 48, ORBIT_PY + 392, ORBIT_PW - 96, 56);
+	Orbit_place(me, me.row1, ORBIT_PX + 48, ORBIT_PY + 460, ORBIT_PW - 96, 56);
+	Orbit_place(me, me.row2, ORBIT_PX + 48, ORBIT_PY + 528, ORBIT_PW - 96, 56);
+
+	SUPER(XonoticOrbitHome).resizeNotify(me, relOrigin, relSize, absOrigin, absSize);
+}
+
+// la pantalla de inicio se extiende a todo el ancho de la ventana
+void Orbit_fitHome(entity mainwin)
+{
+	entity h = mainwin.mainNexposee;
+	if (!h || !h.instanceOfXonoticOrbitHome)
+		return;
+	float ext = max(1, realconwidth / conwidth);
+	if (h.orbitExt == ext)
+		return;
+	h.orbitExt = ext;
+	vector o = '0 0 0', sz = '1 1 0';
+	o.x = -0.5 * (ext - 1);
+	sz.x = ext;
+	h.Container_origin = o;
+	h.Container_size = sz;
+	h.ModalController_initialOrigin = o;
+	h.ModalController_initialSize = sz;
+	mainwin.resizeNotify(mainwin, '0 0 0', eX * conwidth + eY * conheight, '0 0 0', eX * conwidth + eY * conheight);
+}
+
+// ---------------------------------------------------------------- dibujo
+
+void Orbit_fillPx(entity me, float x, float y, float w, float h, vector col, float a)
+{
+	draw_Fill(Orbit_pos(me, x, y), Orbit_size(me, w, h), col, a);
+}
+
+void Orbit_drawBracket(entity me, float x, float y, float dx, float dy)
+{
+	// esquina en L: (x, y) es el vértice; dx/dy indican hacia dónde salen los brazos
+	float len = 44, th = 2;
+	Orbit_fillPx(me, ((dx > 0) ? x : x - len), y - ((dy > 0) ? 0 : th), len, th, ORBIT_C_BRACKET, 0.9);
+	Orbit_fillPx(me, x - ((dx > 0) ? 0 : th), ((dy > 0) ? y : y - len), th, len, ORBIT_C_BRACKET, 0.9);
+}
+
+// tecla del pie de pantalla; devuelve dónde empieza la siguiente
+float Orbit_drawHint(entity me, float hx, float hy, string key, string label)
+{
+	float k = me.orbitScale;
+	vector fs = Orbit_size(me, 13, 13);
+	float kw = draw_TextWidth(key, false, fs) * me.size.x / k + 16;
+	Orbit_fillPx(me, hx, hy - 4, kw, 22, ORBIT_C_LINE, 0.2);
+	Orbit_fillPx(me, hx, hy + 17, kw, 1, ORBIT_C_LINE, 0.45);
+	draw_Text(Orbit_pos(me, hx + 8, hy), key, fs, '0.93 0.97 1', 1, false);
+	hx += kw + 10;
+	hx += Orbit_drawSpaced(Orbit_pos(me, hx, hy), label, fs, ORBIT_C_LABEL, 1, 2 * k / me.size.x) * me.size.x / k + 30;
+	return hx;
+}
+
+void XonoticOrbitHome_draw(entity me)
+{
+	float k = me.orbitScale;
+	vector fs, p;
+	entity f = me.focusedChild;
+
+	// el panel sigue a la sección enfocada (con el ratón espera un instante,
+	// para no cambiar de panel al pasar por encima camino del panel)
+	if (f && (f.orbitKind == ORBIT_NAV || f.orbitKind == ORBIT_SMALL))
+	{
+		if (f != me.hoverNav)
+		{
+			me.hoverNav = f;
+			me.hoverTime = time;
+		}
+		if (f.orbitIndex != me.section && time - me.hoverTime >= 0.12)
+			me.selectSection(me, f.orbitIndex);
+	}
+	else
+		me.hoverNav = NULL;
+	if (me.section == 5 && me.leaveVisible != boolean(gamestatus & (GAME_ISSERVER | GAME_CONNECTED)))
+		me.selectSection(me, 5);
+
+	// ---- cabecera
+	vector lsz = draw_PictureSize(strcat(ORBIT_GFX, "logo"));
+	float lw = 380, lh = (lsz.x > 0) ? 380 * lsz.y / lsz.x : 97;
+	draw_Picture(Orbit_pos(me, 52, 64 - 0.5 * lh), strcat(ORBIT_GFX, "logo"), Orbit_size(me, lw, lh), '1 1 1', 1);
+
+	p = Orbit_pos(me, 0, 126);
+	p.x = 0;
+	vector hs = Orbit_size(me, 0, 6);
+	hs.x = 1;
+	draw_Picture(p, strcat(ORBIT_GFX, "hline"), hs, '1 1 1', 1);
+	Orbit_fillPx(me, 56, 127, 150, 3, ORBIT_C_ORANGE, 1);
+
+	// ---- regla lateral
+	for (int t = 0; t <= 27; ++t)
+	{
+		bool major = (t == 0 || t == 4 || t == 8 || t == 12 || t == 16 || t == 20 || t == 24);
+		Orbit_fillPx(me, 24, 160 + t * 24, (major ? 14 : 8), 1, ORBIT_C_LINE, (major ? 0.45 : 0.3));
+	}
+	Orbit_fillPx(me, 24, 160, 1, 668, ORBIT_C_LINE, 0.18);
+
+	// ---- título de la columna
+	Orbit_fillPx(me, 64, 167, 28, 2, ORBIT_C_ORANGE, 1);
+	fs = Orbit_size(me, 15, 15);
+	Orbit_drawSpaced(Orbit_pos(me, 102, 160), _("MAIN MENU"), fs, ORBIT_C_LABEL, 1, 4 * k / me.size.x);
+
+	// ---- unión entre la sección elegida y el panel (créditos queda a la izquierda de salir)
+	if (me.section != 4)
+	{
+		float ny = (me.section < 4) ? 188 + me.section * 100 + 44 : 620;
+		Orbit_fillPx(me, 624, ny - 1, ORBIT_PX - 624, 2, ORBIT_C_ORANGE, 0.55);
+		Orbit_fillPx(me, ORBIT_PX - 6, ny - 4, 6, 8, ORBIT_C_ORANGE, 0.9);
+	}
+
+	// ---- panel
+	float B = 56;
+	float inset = B * 20 / 128;
+	vector po = Orbit_pos(me, ORBIT_PX - inset, ORBIT_PY - inset);
+	vector ps = Orbit_size(me, ORBIT_PW + 2 * inset, ORBIT_PH + 2 * inset);
+	draw_BorderPicture(po, strcat(ORBIT_GFX, "panel"), ps, '1 1 1', 1, Orbit_size(me, B, B));
+	Orbit_drawBracket(me, ORBIT_PX - 10, ORBIT_PY - 10, 1, 1);
+	Orbit_drawBracket(me, ORBIT_PX + ORBIT_PW + 10, ORBIT_PY + ORBIT_PH + 10, -1, -1);
+
+	// contenido del panel: aparece con un fundido y un desplazamiento corto
+	float a = bound(0, (time - me.sectionTime) / 0.22, 1);
+	float slide = (1 - a) * (1 - a) * 28;
+	float px0 = ORBIT_PX + 48 + slide;
+	float save = draw_alpha;
+	draw_alpha *= a;
+
+	fs = Orbit_size(me, 15, 15);
+	string kick = strcat(sprintf("%02d", me.section + 1), "  //  ", Orbit_sectionKicker(me.section));
+	Orbit_drawSpaced(Orbit_pos(me, px0, ORBIT_PY + 42), kick, fs, ORBIT_C_KICKER, 1, 3 * k / me.size.x);
+
+	draw_beginBoldFont();
+	fs = Orbit_size(me, 42, 42);
+	Orbit_drawSpaced(Orbit_pos(me, px0, ORBIT_PY + 66), orbit_nav[me.section].orbitTitle, fs, '1 1 1', 1, 4 * k / me.size.x);
+	draw_endBoldFont();
+
+	for (int i = 0; i < ORBIT_SECTIONS; ++i)
+	{
+		bool cur = (i == me.section);
+		Orbit_fillPx(me, px0 + i * 42, ORBIT_PY + 124, 34, 5, (cur ? ORBIT_C_ORANGE : ORBIT_C_LINE), (cur ? 1 : 0.35));
+	}
+	Orbit_fillPx(me, ORBIT_PX + 48, ORBIT_PY + 148, ORBIT_PW - 96, 1, ORBIT_C_LINE, 0.25);
+
+	fs = Orbit_size(me, 19, 19);
+	p = Orbit_pos(me, px0, ORBIT_PY + 170);
+	float maxw = Orbit_size(me, ORBIT_PW - 96, 0).x;
+	getWrappedLine_remaining = Orbit_sectionDescription(me.section);
+	for (int l = 0; l < 3 && getWrappedLine_remaining; ++l)
+	{
+		string t = getWrappedLine(maxw, fs, draw_TextWidth_WithoutColors);
+		draw_Text(p, t, fs, ORBIT_C_DESC, 1, false);
+		p.y += Orbit_size(me, 0, 28).y;
+	}
+	draw_alpha = save;
+
+	// ---- música
+	if (!(gamestatus & (GAME_ISSERVER | GAME_CONNECTED)) && cvar("bgmvolume") > 0 && cvar_string("menu_cdtrack") != "")
+	{
+		float mx = 64, my = 700;
+		for (int b = 0; b < 4; ++b)
+		{
+			float hb = 6 + 16 * fabs(sin(time * (2.1 + 0.7 * b) + b * 1.7));
+			Orbit_fillPx(me, mx + b * 7, my + 22 - hb, 4, hb, ORBIT_C_ORANGE, 0.85);
+		}
+		fs = Orbit_size(me, 13, 13);
+		Orbit_drawSpaced(Orbit_pos(me, mx + 40, my - 2), _("NOW PLAYING"), fs, ORBIT_C_LABEL, 1, 3 * k / me.size.x);
+		fs = Orbit_size(me, 17, 17);
+		string track = strtoupper(strreplace("-", " ", cvar_string("menu_cdtrack")));
+		draw_Text(Orbit_pos(me, mx + 40, my + 16), track, fs, ORBIT_C_TEXT, 1, false);
+	}
+
+	// ---- pie
+	p = Orbit_pos(me, 0, 846);
+	p.x = 0;
+	vector fsz = Orbit_size(me, 0, ORBIT_H - 846);
+	fsz.x = 1;
+	fsz.y = 1 - p.y;
+	draw_Fill(p, fsz, '0.01 0.03 0.07', 0.72);
+	fsz.y = Orbit_size(me, 0, 1).y;
+	draw_Fill(p, fsz, ORBIT_C_LINE, 0.25);
+
+	fs = Orbit_size(me, 13, 13);
+	float hx = 64, hy = 864;
+	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x91\xE2\x86\x93", _("NAVIGATE"));
+	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x92", _("ACTIONS"));
+	hx = Orbit_drawHint(me, hx, hy, "ENTER", _("OPEN"));
+	hx = Orbit_drawHint(me, hx, hy, "ESC", _("BACK"));
+	string ver = strcat("XONOTIC ", strtoupper(cvar_string("g_xonoticversion")), "  \xC2\xB7  ORBIT 0.1");
+	float vw = Orbit_spacedWidth(ver, fs, 2 * k / me.size.x);
+	p = Orbit_pos(me, ORBIT_W - 56, hy);
+	p.x -= vw;
+	Orbit_drawSpaced(p, ver, fs, '0.50 0.65 0.80', 1, 2 * k / me.size.x);
+
+	// ---- botones (hijos); el panel se funde con la sección
+	float pa = a;
+	me.cta.Container_alpha = pa;
+	me.row0.Container_alpha = me.row0.orbitHidden ? 0 : pa;
+	me.row1.Container_alpha = me.row1.orbitHidden ? 0 : pa;
+	me.row2.Container_alpha = me.row2.orbitHidden ? 0 : pa;
+
+	SUPER(XonoticOrbitHome).draw(me);
+}
+
+// ---------------------------------------------------------------- teclado
+
+bool Orbit_inPanel(entity me, entity e)
+{
+	return e && (e == me.cta || e == me.row0 || e == me.row1 || e == me.row2);
+}
+
+entity Orbit_panelItem(entity me, int i)
+{
+	switch (i)
+	{
+		case 0: return me.cta;
+		case 1: return me.row0;
+		case 2: return me.row1;
+		case 3: return me.row2;
+	}
+	return NULL;
+}
+
+entity Orbit_panelStep(entity me, entity from, int dir)
+{
+	int cur = 0;
+	for (int i = 0; i < 4; ++i)
+		if (Orbit_panelItem(me, i) == from)
+			cur = i;
+	for (int j = cur + dir; j >= 0 && j < 4; j += dir)
+		if (!Orbit_panelItem(me, j).orbitHidden)
+			return Orbit_panelItem(me, j);
+	return from;
+}
+
+float XonoticOrbitHome_keyDown(entity me, float key, float ascii, float shift)
+{
+	entity f = me.focusedChild;
+	bool up = (key == K_UPARROW || key == K_KP_UPARROW);
+	bool down = (key == K_DOWNARROW || key == K_KP_DOWNARROW);
+	bool left = (key == K_LEFTARROW || key == K_KP_LEFTARROW);
+	bool right = (key == K_RIGHTARROW || key == K_KP_RIGHTARROW);
+
+	if (key == K_ESCAPE)
+	{
+		if (Orbit_inPanel(me, f))
+		{
+			me.setFocus(me, orbit_nav[me.section]);
+			return 1;
+		}
+		return 0; // en partida, Esc cierra el menú
+	}
+	if (up || down)
+	{
+		if (Orbit_inPanel(me, f))
+		{
+			me.setFocus(me, Orbit_panelStep(me, f, down ? 1 : -1));
+			return 1;
+		}
+		int i = me.section;
+		if (f && (f.orbitKind == ORBIT_NAV || f.orbitKind == ORBIT_SMALL))
+		{
+			i = f.orbitIndex + (down ? 1 : -1);
+			if (i < 0)
+				i = ORBIT_SECTIONS - 1;
+			if (i >= ORBIT_SECTIONS)
+				i = 0;
+		}
+		me.setFocus(me, orbit_nav[i]);
+		if (i != me.section)
+			me.selectSection(me, i);
+		return 1;
+	}
+	if (right)
+	{
+		if (f == orbit_nav[4])
+		{
+			me.setFocus(me, orbit_nav[5]);
+			me.selectSection(me, 5);
+		}
+		else if (!Orbit_inPanel(me, f))
+			me.setFocus(me, me.cta);
+		return 1;
+	}
+	if (left)
+	{
+		if (Orbit_inPanel(me, f))
+			me.setFocus(me, orbit_nav[me.section]);
+		else if (f == orbit_nav[5])
+		{
+			me.setFocus(me, orbit_nav[4]);
+			me.selectSection(me, 4);
+		}
+		return 1;
+	}
+	return SUPER(XonoticOrbitHome).keyDown(me, key, ascii, shift);
+}
+
+// ---------------------------------------------------------------- creación
+
+void XonoticOrbitHome_configureOrbitHome(entity me, entity mainwin)
+{
+	orbit_t_campaign = Orbit_findClass("XonoticSingleplayerDialog");
+	orbit_t_create = Orbit_findClass("XonoticServerCreateTab");
+	orbit_t_guide = Orbit_findClass("XonoticGuideTab");
+	orbit_t_servers = Orbit_findClass("XonoticServerListTab");
+	orbit_t_profile = Orbit_findClass("XonoticProfileTab");
+	orbit_t_demos = Orbit_findClass("XonoticDemoBrowserTab");
+	orbit_t_screenshots = Orbit_findClass("XonoticScreenshotBrowserTab");
+	orbit_t_music = Orbit_findClass("XonoticMusicPlayerTab");
+	orbit_t_settings = Orbit_findClass("XonoticSettingsDialog");
+	orbit_t_graphics = Orbit_findClass("XonoticGraphicsSettingsTab");
+	orbit_t_input = Orbit_findClass("XonoticInputSettingsTab");
+	orbit_t_audio = Orbit_findClass("XonoticAudioSettingsTab");
+	orbit_t_credits = Orbit_findClass("XonoticCreditsDialog");
+
+	entity e;
+	me.chip = e = Orbit_makeButton(me, ORBIT_CHIP, -1);
+	e.onClick = Orbit_OpenTarget;
+	e.onClickEntity = orbit_t_profile;
+	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+
+	for (int i = 0; i < ORBIT_SECTIONS; ++i)
+	{
+		orbit_nav[i] = e = Orbit_makeButton(me, ((i < 4) ? ORBIT_NAV : ORBIT_SMALL), i);
+		e.orbitNumber = strzone(sprintf("%02d", i + 1));
+		e.onClick = DialogOpenButton_Click;
+		e.onClickEntity = orbit_dialog[i];
+		me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+	}
+	orbit_nav[0].orbitTitle = _("SINGLEPLAYER");
+	orbit_nav[0].orbitSubtitle = _("Bots, campaign and offline matches");
+	orbit_nav[1].orbitTitle = _("MULTIPLAYER");
+	orbit_nav[1].orbitSubtitle = _("Online servers, your matches and profile");
+	orbit_nav[2].orbitTitle = _("MEDIA");
+	orbit_nav[2].orbitSubtitle = _("Demos, screenshots and music");
+	orbit_nav[3].orbitTitle = _("SETTINGS");
+	orbit_nav[3].orbitSubtitle = _("Graphics, controls and audio");
+	orbit_nav[4].orbitTitle = _("CREDITS");
+	orbit_nav[5].orbitTitle = _("QUIT");
+
+	me.cta = e = Orbit_makeButton(me, ORBIT_CTA, -1);
+	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+	me.row0 = e = Orbit_makeButton(me, ORBIT_ROW, -1);
+	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+	me.row1 = e = Orbit_makeButton(me, ORBIT_ROW, -1);
+	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+	me.row2 = e = Orbit_makeButton(me, ORBIT_ROW, -1);
+	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+
+	me.selectSection(me, 0);
+	me.sectionTime = -1;
+}
+
+entity makeXonoticOrbitHome(entity mainwin)
+{
+	entity me = NEW(XonoticOrbitHome);
+	me.configureOrbitHome(me, mainwin);
+	return me;
+}

@@ -69,10 +69,11 @@
 				break;
 			case 1:
 				other.ModalController_factor = other.Container_alpha / other.ModalController_initialAlpha;
-				if (previousState == 0 && !skipAnimation)
+				if (previousState == 0 && !skipAnimation && !other.tabSelectingButton)
 				{
-					other.Container_origin = other.ModalController_buttonOrigin;
-					other.Container_size = other.ModalController_buttonSize;
+					// Orbit: en vez de crecer desde el botón, aparece casi a su tamaño
+					other.Container_origin = other.ModalController_initialOrigin + other.ModalController_initialSize * 0.015;
+					other.Container_size = other.ModalController_initialSize * 0.97;
 				}
 				// zooming in
 				break;
@@ -104,7 +105,7 @@
 		if (front)
 			me.switchState(me, front, 1, 0);
 
-		df = frametime * 3;  // animation speed
+		df = frametime * 6;  // animation speed (Orbit: más rápido)
 
 		bool animating = false;
 		for (e = me.firstChild; e; e = e.nextSibling)

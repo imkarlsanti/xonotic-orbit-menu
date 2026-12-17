@@ -10,6 +10,7 @@
 
 #include "xonotic/commandbutton.qh"
 #include "xonotic/mainwindow.qh"
+#include "xonotic/orbit.qh"
 #include "xonotic/serverlist.qh"
 #include "xonotic/slider_resolution.qh"
 
@@ -169,6 +170,14 @@ void m_init_delayed()
 	menuInitialized = false;
 	if (!preMenuInit()) return;
 	menuInitialized = true;
+
+	// Orbit: the first time the mod runs, switch to its own skin
+	// (afterwards the player can pick any other skin in the settings)
+	if (!cvar("menu_orbit_skin_applied"))
+	{
+		cvar_set("menu_skin", "orbit");
+		localcmd("\nseta menu_orbit_skin_applied 1\n"); // seta: saved in config.cfg
+	}
 
 	int fh = -1;
 	if (cvar_string("menu_skin") != "")
@@ -1023,6 +1032,15 @@ void m_activate_window(entity wnd)
 		if (wnd.tabSelectingButton)
 			// tabs
 			TabButton_Click(wnd.tabSelectingButton, wnd);
+		else if (wnd.orbitHomeDialog && par == main)
+		{
+			// Orbit: section dialogs open on top of the home screen
+			if (wnd.ModalController_state != 1)
+			{
+				par.initializeDialog(par, main.mainNexposee);
+				DialogOpenButton_Click(NULL, wnd);
+			}
+		}
 		else
 			// root
 			par.initializeDialog(par, wnd);

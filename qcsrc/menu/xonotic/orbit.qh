@@ -1,0 +1,65 @@
+#pragma once
+
+// Orbit: pantalla de inicio del menú (reemplaza al «nexposee» con zoom).
+// La pantalla ocupa todo el ancho de la ventana aunque el resto del menú
+// siga usando el área 5:4 del centro.
+
+#include "../item/inputcontainer.qh"
+#include "../item/button.qh"
+
+// imágenes propias de la pantalla de inicio (no dependen de la skin elegida)
+const string ORBIT_GFX = "/gfx/menu/orbit/";
+
+#define ORBIT_SECTIONS 6
+
+// tipos de botón
+const int ORBIT_NAV = 1;    // sección grande de la columna izquierda
+const int ORBIT_SMALL = 2;  // sección pequeña (créditos, salir)
+const int ORBIT_CTA = 3;    // acción principal (naranja)
+const int ORBIT_ROW = 4;    // acción secundaria
+const int ORBIT_CHIP = 5;   // tarjeta del jugador
+
+.bool orbitHomeDialog;      // diálogo que se abre encima de la pantalla de inicio
+entity orbit_dialog[ORBIT_SECTIONS]; // diálogos de las secciones, en orden
+
+CLASS(XonoticOrbitButton, Button)
+	METHOD(XonoticOrbitButton, draw, void(entity));
+	METHOD(XonoticOrbitButton, showNotify, void(entity));
+	METHOD(XonoticOrbitButton, playClickSound, void(entity));
+	ATTRIB(XonoticOrbitButton, orbitKind, int, 0);
+	ATTRIB(XonoticOrbitButton, orbitIndex, int, 0);
+	ATTRIB(XonoticOrbitButton, orbitNumber, string);
+	ATTRIB(XonoticOrbitButton, orbitTitle, string);
+	ATTRIB(XonoticOrbitButton, orbitSubtitle, string);
+	ATTRIB(XonoticOrbitButton, orbitCmd, string);
+	ATTRIB(XonoticOrbitButton, orbitHidden, bool, false);
+	ATTRIB(XonoticOrbitButton, orbitHome, entity);
+	ATTRIB(XonoticOrbitButton, fontSize, float, 0);
+	ATTRIB(XonoticOrbitButton, disabledAlpha, float, 0.4);
+ENDCLASS(XonoticOrbitButton)
+
+CLASS(XonoticOrbitHome, InputContainer)
+	METHOD(XonoticOrbitHome, configureOrbitHome, void(entity, entity));
+	METHOD(XonoticOrbitHome, draw, void(entity));
+	METHOD(XonoticOrbitHome, keyDown, float(entity, float, float, float));
+	METHOD(XonoticOrbitHome, resizeNotify, void(entity, vector, vector, vector, vector));
+	METHOD(XonoticOrbitHome, selectSection, void(entity, int));
+	ATTRIB(XonoticOrbitHome, section, int, 0);
+	ATTRIB(XonoticOrbitHome, sectionTime, float, 0);
+	ATTRIB(XonoticOrbitHome, orbitExt, float, 0);
+	ATTRIB(XonoticOrbitHome, hoverNav, entity);
+	ATTRIB(XonoticOrbitHome, hoverTime, float, 0);
+	ATTRIB(XonoticOrbitHome, leaveVisible, bool, false);
+	ATTRIB(XonoticOrbitHome, chip, entity);
+	ATTRIB(XonoticOrbitHome, cta, entity);
+	ATTRIB(XonoticOrbitHome, row0, entity);
+	ATTRIB(XonoticOrbitHome, row1, entity);
+	ATTRIB(XonoticOrbitHome, row2, entity);
+	// geometría (en píxeles de consola, relativa a la propia pantalla)
+	ATTRIB(XonoticOrbitHome, orbitScale, float, 1);
+	ATTRIB(XonoticOrbitHome, orbitOrigin, vector, '0 0 0');
+ENDCLASS(XonoticOrbitHome)
+
+entity makeXonoticOrbitHome(entity mainwin);
+void Orbit_fitHome(entity mainwin);
+void Orbit_OpenTarget(entity btn, entity target);

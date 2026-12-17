@@ -3,6 +3,7 @@
 #include <menu/mutators/_mod.qh>
 
 #include "nexposee.qh"
+#include "orbit.qh"
 #include "inputbox.qh"
 #include "dialog_termsofservice.qh"
 #include "dialog_firstrun.qh"
@@ -58,6 +59,7 @@
 
 void MainWindow_draw(entity me)
 {
+	Orbit_fitHome(me);
 	SUPER(MainWindow).draw(me);
 
 	if (me.firstDraw) {
@@ -286,52 +288,32 @@ void MainWindow_configureMainWindow(entity me)
 
 
 	// main dialogs/windows
-	me.mainNexposee = n = NEW(XonoticNexposee);
-
-	/*
-		if(checkextension("DP_GECKO_SUPPORT"))
-		{
-			i = spawnXonoticNewsDialog();
-			i.configureDialog(i);
-			n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-			n.setNexposee(n, i, '0.1 0.1 0', SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-		}
-	*/
-
-		i = NEW(XonoticSingleplayerDialog);
+	// Orbit: las secciones se abren encima de la pantalla de inicio, con un fundido
+	orbit_dialog[0] = NEW(XonoticSingleplayerDialog);
+	orbit_dialog[1] = NEW(XonoticMultiplayerDialog);
+	orbit_dialog[2] = NEW(XonoticMediaDialog);
+	orbit_dialog[3] = NEW(XonoticSettingsDialog);
+	orbit_dialog[4] = NEW(XonoticCreditsDialog);
+	orbit_dialog[5] = NEW(XonoticQuitDialog);
+	for (int s = 0; s < ORBIT_SECTIONS; ++s)
+	{
+		i = orbit_dialog[s];
 		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_SINGLEPLAYER, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
+		i.orbitHomeDialog = true;
+		i.tooltip = string_null; // the home screen describes each section instead
+		me.addItemCentered(me, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
+	}
 
-		i = NEW(XonoticMultiplayerDialog);
-		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_MULTIPLAYER, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-
-		i = NEW(XonoticMediaDialog);
-		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_MEDIA, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-
-		i = NEW(XonoticSettingsDialog);
-		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_SETTINGS, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-
-		i = NEW(XonoticCreditsDialog);
-		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_CREDITS, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-		n.pullNexposee(n, i, eY * (SKINHEIGHT_TITLE * SKINFONTSIZE_TITLE / conheight));
-
-		i = NEW(XonoticQuitDialog);
-		i.configureDialog(i);
-		n.addItemCentered(n, i, i.intendedWidth * eX + i.intendedHeight * eY, SKINALPHAS_MAINMENU_z);
-		n.setNexposee(n, i, SKINPOSITION_DIALOG_QUIT, SKINALPHAS_MAINMENU_x, SKINALPHAS_MAINMENU_y);
-		n.pullNexposee(n, i, eY * (SKINHEIGHT_TITLE * SKINFONTSIZE_TITLE / conheight));
-
+	me.mainNexposee = n = makeXonoticOrbitHome(me);
 	me.addItem(me, n, '0 0 0', '1 1 0', SKINALPHAS_MAINMENU_z);
 	me.moveItemAfter(me, n, NULL);
+	// justo detrás de la pantalla de inicio, para que los subdiálogos queden delante
+	entity prev = n;
+	for (int s = 0; s < ORBIT_SECTIONS; ++s)
+	{
+		me.moveItemAfter(me, orbit_dialog[s], prev);
+		prev = orbit_dialog[s];
+	}
 
 	me.initializeDialog(me, n);
 }
