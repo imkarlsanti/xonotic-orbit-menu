@@ -11,6 +11,9 @@ msgstr "ACCIONES"
 msgid "ALL SETTINGS"
 msgstr "TODOS LOS AJUSTES"
 
+msgid "BACK TO GAME"
+msgstr "VOLVER AL JUEGO"
+
 msgid "Bots, campaign and offline matches"
 msgstr "Bots, campaña y partidas sin conexión"
 

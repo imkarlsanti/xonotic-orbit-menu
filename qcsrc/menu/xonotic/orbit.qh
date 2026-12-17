@@ -44,6 +44,18 @@ CLASS(XonoticOrbitHome, InputContainer)
 	METHOD(XonoticOrbitHome, keyDown, float(entity, float, float, float));
 	METHOD(XonoticOrbitHome, resizeNotify, void(entity, vector, vector, vector, vector));
 	METHOD(XonoticOrbitHome, selectSection, void(entity, int));
+	METHOD(XonoticOrbitHome, mouseMove, float(entity, vector));
+	METHOD(XonoticOrbitHome, mousePress, float(entity, vector));
+	METHOD(XonoticOrbitHome, mouseRelease, float(entity, vector));
+	METHOD(XonoticOrbitHome, orbitEscape, void(entity));
+	METHOD(XonoticOrbitHome, orbitEnter, void(entity));
+	// footer hints that also work with the mouse (x ranges in design pixels)
+	ATTRIB(XonoticOrbitHome, hintEnterX0, float, 0);
+	ATTRIB(XonoticOrbitHome, hintEnterX1, float, 0);
+	ATTRIB(XonoticOrbitHome, hintEscX0, float, 0);
+	ATTRIB(XonoticOrbitHome, hintEscX1, float, 0);
+	ATTRIB(XonoticOrbitHome, hintHover, int, 0);
+	ATTRIB(XonoticOrbitHome, hintPressed, int, 0);
 	ATTRIB(XonoticOrbitHome, section, int, 0);
 	ATTRIB(XonoticOrbitHome, sectionTime, float, 0);
 	ATTRIB(XonoticOrbitHome, orbitExt, float, 0);
@@ -64,3 +76,4 @@ entity makeXonoticOrbitHome(entity mainwin);
 void Orbit_fitHome(entity mainwin);
 void Orbit_OpenTarget(entity btn, entity target);
 void Orbit_selectSectionOf(entity home, entity dlg);
+bool Orbit_inPanel(entity me, entity e);

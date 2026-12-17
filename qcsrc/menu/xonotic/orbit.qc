@@ -442,17 +442,30 @@ void Orbit_drawBracket(entity me, float x, float y, float dx, float dy)
 }
 
 // tecla del pie de pantalla; devuelve dónde empieza la siguiente
-float Orbit_drawHint(entity me, float hx, float hy, string key, string label)
+// id: 0 = only a hint, 1 = ENTER, 2 = ESC (those two can be clicked)
+float Orbit_drawHint(entity me, float hx, float hy, string key, string label, int id)
 {
 	float k = me.orbitScale;
 	vector fs = Orbit_size(me, 13, 13);
 	float kw = draw_TextWidth(key, false, fs) * me.size.x / k + 16;
-	Orbit_fillPx(me, hx, hy - 4, kw, 22, ORBIT_C_LINE, 0.2);
-	Orbit_fillPx(me, hx, hy + 17, kw, 1, ORBIT_C_LINE, 0.45);
+	bool hot = (id && me.hintHover == id && me.ModalController_state == 1);
+	Orbit_fillPx(me, hx, hy - 4, kw, 22, (hot ? ORBIT_C_ORANGE : ORBIT_C_LINE), (hot ? 0.4 : 0.2));
+	Orbit_fillPx(me, hx, hy + 17, kw, 1, (hot ? ORBIT_C_ORANGE : ORBIT_C_LINE), (hot ? 1 : 0.45));
 	draw_Text(Orbit_pos(me, hx + 8, hy), key, fs, '0.93 0.97 1', 1, false);
+	float x0 = hx;
 	hx += kw + 10;
-	hx += Orbit_drawSpaced(Orbit_pos(me, hx, hy), label, fs, ORBIT_C_LABEL, 1, 2 * k / me.size.x) * me.size.x / k + 30;
-	return hx;
+	hx += Orbit_drawSpaced(Orbit_pos(me, hx, hy), label, fs, (hot ? ORBIT_C_CTA : ORBIT_C_LABEL), 1, 2 * k / me.size.x) * me.size.x / k;
+	if (id == 1)
+	{
+		me.hintEnterX0 = x0;
+		me.hintEnterX1 = hx;
+	}
+	else if (id == 2)
+	{
+		me.hintEscX0 = x0;
+		me.hintEscX1 = hx;
+	}
+	return hx + 30;
 }
 
 void XonoticOrbitHome_draw(entity me)
@@ -583,11 +596,21 @@ void XonoticOrbitHome_draw(entity me)
 
 	fs = Orbit_size(me, 13, 13);
 	float hx = 64, hy = 864;
-	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x91\xE2\x86\x93", _("NAVIGATE"));
-	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x92", _("ACTIONS"));
-	hx = Orbit_drawHint(me, hx, hy, "ENTER", _("OPEN"));
-	hx = Orbit_drawHint(me, hx, hy, "ESC", _("BACK"));
-	string ver = strcat("XONOTIC ", strtoupper(cvar_string("g_xonoticversion")), "  \xC2\xB7  ORBIT 0.1");
+	// Esc goes back from the actions panel; at the top it returns to the match
+	// or, without one, asks whether to quit (see XonoticOrbitHome_orbitEscape)
+	string esc_label = _("BACK");
+	if (me.ModalController_state == 1 && !Orbit_inPanel(me, f))
+		esc_label = ((gamestatus & (GAME_ISSERVER | GAME_CONNECTED)) ? _("BACK TO GAME") : _("QUIT"));
+	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x91\xE2\x86\x93", _("NAVIGATE"), 0);
+	hx = Orbit_drawHint(me, hx, hy, "\xE2\x86\x92", _("ACTIONS"), 0);
+	hx = Orbit_drawHint(me, hx, hy, "ENTER", _("OPEN"), 1);
+	hx = Orbit_drawHint(me, hx, hy, "ESC", esc_label, 2);
+#ifdef WATERMARK
+	string orbit_ver = strtoupper(strreplace("-", " ", WATERMARK)); // orbit-0.1.1 -> ORBIT 0.1.1
+#else
+	string orbit_ver = "ORBIT";
+#endif
+	string ver = strcat("XONOTIC ", strtoupper(cvar_string("g_xonoticversion")), "  \xC2\xB7  ", orbit_ver);
 	float vw = Orbit_spacedWidth(ver, fs, 2 * k / me.size.x);
 	p = Orbit_pos(me, ORBIT_W - 56, hy);
 	p.x -= vw;
@@ -644,12 +667,10 @@ float XonoticOrbitHome_keyDown(entity me, float key, float ascii, float shift)
 
 	if (key == K_ESCAPE)
 	{
-		if (Orbit_inPanel(me, f))
-		{
-			me.setFocus(me, orbit_nav[me.section]);
-			return 1;
-		}
-		return 0; // en partida, Esc cierra el menú
+		if (!Orbit_inPanel(me, f) && (gamestatus & (GAME_ISSERVER | GAME_CONNECTED)))
+			return 0; // en partida, menu.qc cierra el menú
+		me.orbitEscape(me);
+		return 1;
 	}
 	if (up || down)
 	{
@@ -695,6 +716,80 @@ float XonoticOrbitHome_keyDown(entity me, float key, float ascii, float shift)
 		return 1;
 	}
 	return SUPER(XonoticOrbitHome).keyDown(me, key, ascii, shift);
+}
+
+// Esc: from the actions panel back to the sections; at the top, back to the
+// match if there is one, otherwise the quit confirmation
+void XonoticOrbitHome_orbitEscape(entity me)
+{
+	if (Orbit_inPanel(me, me.focusedChild))
+	{
+		me.setFocus(me, orbit_nav[me.section]);
+		return;
+	}
+	if (gamestatus & (GAME_ISSERVER | GAME_CONNECTED))
+	{
+		m_hide();
+		return;
+	}
+	m_play_click_sound(MENU_SOUND_OPEN);
+	Orbit_NavClick(orbit_nav[5], orbit_dialog[5]);
+}
+
+// Enter: activate the focused item, or the selected section if none is focused
+void XonoticOrbitHome_orbitEnter(entity me)
+{
+	entity f = me.focusedChild;
+	if (!f)
+		f = orbit_nav[me.section];
+	if (f.disabled || f.orbitHidden)
+		return;
+	me.setFocus(me, f);
+	f.keyDown(f, K_ENTER, 13, 0);
+}
+
+// which clickable footer hint is under the pointer (0 = none, 1 = ENTER, 2 = ESC)
+int Orbit_hintAt(entity me, vector pos)
+{
+	float x = (pos.x * me.size.x - me.orbitOrigin.x) / me.orbitScale;
+	float y = (pos.y * me.size.y - me.orbitOrigin.y) / me.orbitScale;
+	if (y < 852 || y > 892)
+		return 0;
+	if (x >= me.hintEnterX0 && x < me.hintEnterX1)
+		return 1;
+	if (x >= me.hintEscX0 && x < me.hintEscX1)
+		return 2;
+	return 0;
+}
+
+float XonoticOrbitHome_mouseMove(entity me, vector pos)
+{
+	me.hintHover = Orbit_hintAt(me, pos);
+	return SUPER(XonoticOrbitHome).mouseMove(me, pos);
+}
+
+float XonoticOrbitHome_mousePress(entity me, vector pos)
+{
+	me.hintPressed = Orbit_hintAt(me, pos);
+	if (me.hintPressed)
+		return 1;
+	return SUPER(XonoticOrbitHome).mousePress(me, pos);
+}
+
+float XonoticOrbitHome_mouseRelease(entity me, vector pos)
+{
+	int h = me.hintPressed;
+	if (!h)
+		return SUPER(XonoticOrbitHome).mouseRelease(me, pos);
+	me.hintPressed = 0;
+	if (Orbit_hintAt(me, pos) == h)
+	{
+		if (h == 1)
+			me.orbitEnter(me);
+		else
+			me.orbitEscape(me);
+	}
+	return 1;
 }
 
 // ---------------------------------------------------------------- creación

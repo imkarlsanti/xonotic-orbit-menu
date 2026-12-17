@@ -1,10 +1,11 @@
+diff --git a/qcsrc/menu/command/menu_cmd.qc b/qcsrc/menu/command/menu_cmd.qc
+index d2902df..a536cc4 100644
 --- a/qcsrc/menu/command/menu_cmd.qc
 +++ b/qcsrc/menu/command/menu_cmd.qc
-@@ -7,6 +7,53 @@
- #include <menu/mutators/_mod.qh>
+@@ -8,6 +8,59 @@
  
  #include <common/command/_mod.qh>
-+
+ 
 +// TEST ONLY (scripts/tests/orbittest.patch): simulates keys and mouse on the
 +// Orbit home screen from the console and prints what is on screen.
 +#include <menu/xonotic/orbit.qh>
@@ -18,12 +19,18 @@
 +		m_keydown(k, 0);
 +		m_keyup(k, 0);
 +	}
-+	else if (what == "mouse")
++	else if (what == "mouse" || what == "hint")
 +	{
 +		// position in home-screen design pixels (1600x900): menu_cmd orbittest mouse X Y
++		// or the middle of a footer hint: menu_cmd orbittest hint enter|esc
 +		vector d = '0 0 0';
 +		d.x = stof(argv(2));
 +		d.y = stof(argv(3));
++		if (what == "hint")
++		{
++			d.x = ((argv(2) == "esc") ? (home.hintEscX0 + home.hintEscX1) : (home.hintEnterX0 + home.hintEnterX1)) / 2;
++			d.y = 870;
++		}
 +		vector b = '0 0 0';
 +		b.x = (home.orbitOrigin.x + d.x * home.orbitScale) / home.size.x;
 +		b.y = (home.orbitOrigin.y + d.y * home.orbitScale) / home.size.y;
@@ -48,13 +55,14 @@
 +		if (f) fn = strcat(f.orbitTitle, " [kind ", ftos(f.orbitKind), "]");
 +		LOG_INFO("TEST: section=", ftos(home.section), " focus=", fn, " open:", open);
 +		LOG_INFO("TEST: cta=", home.cta.orbitTitle, " rows=", home.row0.orbitTitle, " | ", home.row1.orbitTitle, " | ", home.row2.orbitTitle);
-+		LOG_INFO("TEST: menu_skin=", cvar_string("menu_skin"), " applied=", cvar_string("menu_orbit_skin_applied"), " active=", ftos(Menu_Active));
++		LOG_INFO("TEST: menu_skin=", cvar_string("menu_skin"), " applied=", cvar_string("menu_orbit_skin_applied"), " active=", ftos(Menu_Active), " hintEsc=", ftos(home.hintEscX0), "-", ftos(home.hintEscX1));
 +	}
 +}
- 
++
  .void(entity me, int argsbuf) readInputArgs;
  .entity firstChild, nextSibling;
-@@ -145,6 +190,12 @@
+ 
+@@ -145,6 +198,12 @@ void GameCommand(string theCommand)
  		return;
  	}
  
@@ -67,6 +75,8 @@
  	switch (argv(0))
  	{
  		// unlike menu_cmd directmenu, the menu won't be closed when these menu items will be closed
+diff --git a/qcsrc/menu/menu.qc b/qcsrc/menu/menu.qc
+index afec956..327275d 100644
 --- a/qcsrc/menu/menu.qc
 +++ b/qcsrc/menu/menu.qc
 @@ -26,6 +26,7 @@
@@ -77,7 +87,7 @@
  int menuShiftState;
  float menuPrevTime;
  float menuAlpha;
-@@ -925,7 +926,7 @@
+@@ -924,7 +925,7 @@ void m_draw(float width, float height)
  	{
  		vector rawMousePos = getmousepos();
  		vector newMouse = globalToBox(rawMousePos, draw_shift, draw_scale);
