@@ -1037,9 +1037,12 @@ void m_activate_window(entity wnd)
 		if (wnd.tabSelectingButton)
 			// tabs
 			TabButton_Click(wnd.tabSelectingButton, wnd);
-		else if (wnd.orbitHomeDialog && par == main)
+		else if (wnd.orbitHomeDialog && par == main
+			&& (wnd.orbitFullscreen || !(gamestatus & (GAME_ISSERVER | GAME_CONNECTED))))
 		{
-			// Orbit: section dialogs open on top of the home screen
+			// Orbit: section dialogs open on top of the home screen, except the
+			// compact ones (Quit) during a match: F10 or the match menu open them
+			// over the match alone, like the match menu itself (root, below)
 			if (wnd.ModalController_state != 1)
 			{
 				par.initializeDialog(par, main.mainNexposee);
