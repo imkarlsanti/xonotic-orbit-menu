@@ -178,6 +178,9 @@ void m_init_delayed()
 		cvar_set("menu_skin", "orbit");
 		localcmd("\nseta menu_orbit_skin_applied 1\n"); // seta: saved in config.cfg
 	}
+	// Orbit: the same for the HUD (Settings > Game > HUD lists the other HUDs)
+	if (!cvar("menu_orbit_hud_applied"))
+		localcmd("\nexec hud_orbit.cfg\nseta menu_orbit_hud_applied 1\n");
 
 	int fh = -1;
 	if (cvar_string("menu_skin") != "")

@@ -14,7 +14,7 @@ VERSION="${VERSION:-0.1.1}"
 OUT="$ROOT/build/pk3"
 
 rm -rf "$OUT"
-mkdir -p "$OUT/gfx/menu/orbit"
+mkdir -p "$OUT/gfx/menu/orbit" "$OUT/gfx/hud/orbit"
 
 mkdir -p "$ROOT/build"
 WATERMARK="orbit-$VERSION" "$ROOT/scripts/build-menu.sh" > "$ROOT/build/build-menu.log" 2>&1 || { cat "$ROOT/build/build-menu.log"; exit 1; }
@@ -23,6 +23,8 @@ cp "$ROOT/build/menu.dat" "$OUT/menu.dat"
 
 python3 -I "$ROOT/tools/make_skin.py" "$DATA_PK3" "$OUT/gfx/menu/orbit"
 cp "$ROOT/skin/orbit/skinvalues.txt" "$OUT/gfx/menu/orbit/"
+python3 -I "$ROOT/tools/make_hud.py" "$DATA_PK3" "$OUT/gfx/hud/orbit"
+cp "$ROOT/skin/hud/hud_orbit.cfg" "$OUT/"
 cp "$ROOT"/po/*.po "$OUT/"
 
 python3 -I "$ROOT/tools/pack_pk3.py" "$OUT" "$ROOT/build/zzz-orbit-menu-$VERSION.pk3"
