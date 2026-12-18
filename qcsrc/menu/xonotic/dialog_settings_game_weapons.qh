@@ -1,8 +1,10 @@
 #pragma once
 
 #include "tab.qh"
+#include "orbit.qh"
 CLASS(XonoticGameWeaponsSettingsTab, XonoticTab)
 	METHOD(XonoticGameWeaponsSettingsTab, fill, void(entity));
+	METHOD(XonoticGameWeaponsSettingsTab, draw, void(entity)); // Orbit: tarjetas de fondo
 	METHOD(XonoticGameWeaponsSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGameWeaponsSettingsTab, title, string, _("Weapons"));
 	ATTRIB(XonoticGameWeaponsSettingsTab, intendedWidth, float, 0.9);

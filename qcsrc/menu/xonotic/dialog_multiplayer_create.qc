@@ -232,3 +232,11 @@ void XonoticServerCreateTab_gameTypeSelectNotify(entity me)
 {
 	me.setFocus(me, me.mapListBox);
 }
+
+void XonoticServerCreateTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0.3, 0, me.rows - 1.9, 3);
+	Orbit_drawCard(me, 0.3, 3.2, me.rows - 1.9, me.columns - 3.2);
+	SUPER(XonoticServerCreateTab).draw(me);
+}

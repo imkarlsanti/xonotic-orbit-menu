@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticResetDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticResetDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticResetDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticResetDialog, orbitSection, int, 3);
 	METHOD(XonoticResetDialog, fill, void(entity));
 	ATTRIB(XonoticResetDialog, title, string, _("Factory reset"));
 	ATTRIB(XonoticResetDialog, color, vector, SKINCOLOR_DIALOG_QUIT);

@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticCvarsDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticCvarsDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticCvarsDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticCvarsDialog, orbitSection, int, 3);
 	METHOD(XonoticCvarsDialog, fill, void(entity));
 	METHOD(XonoticCvarsDialog, showNotify, void(entity));
 	METHOD(XonoticCvarsDialog, close, void(entity));

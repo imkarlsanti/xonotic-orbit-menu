@@ -182,3 +182,11 @@ void XonoticGameCrosshairSettingsTab_fill(entity me)
 		me.TD(me, 1, 3, e = makeXonoticCheckBoxEx(0.25, 0, "crosshair_pickup", _("Animate crosshair when picking up an item")));
 			setDependent(e, "crosshair_enabled", 1, 2);
 }
+
+void XonoticGameCrosshairSettingsTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0, 0, me.rows, 3);
+	Orbit_drawCard(me, 0, 3.2, me.rows, me.columns - 3.2);
+	SUPER(XonoticGameCrosshairSettingsTab).draw(me);
+}

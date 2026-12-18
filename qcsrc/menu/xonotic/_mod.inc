@@ -110,6 +110,8 @@
 #include <menu/xonotic/mutatortab.qc>
 #include <menu/xonotic/nexposee.qc>
 #include <menu/xonotic/orbit.qc>
+#include <menu/xonotic/orbit_frame.qc>
+#include <menu/xonotic/orbit_settings.qc>
 #include <menu/xonotic/picker.qc>
 #include <menu/xonotic/playerlist.qc>
 #include <menu/xonotic/playermodel.qc>

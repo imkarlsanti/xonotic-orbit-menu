@@ -87,7 +87,10 @@ void XonoticWelcomeDialog_readInputArgs(entity me, int argsbuf)
 	}
 	//me.serverinfo_name_ent.setText(me.serverinfo_name_ent, me.serverinfo_name);
 	me.serverinfo_MOTD_ent.setText(me.serverinfo_MOTD_ent, me.serverinfo_MOTD);
-	me.border.setText(me.border, me.serverinfo_name);
+	// Orbit: sin barra de título; el nombre del servidor va en la cabecera
+	if (me.border)
+		me.border.setText(me.border, me.serverinfo_name);
+	strcpy(me.orbitHeading, strtoupper(strdecolorize(me.serverinfo_name)));
 }
 
 void XonoticWelcomeDialog_draw(entity me)

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "tab.qh"
+#include "orbit.qh"
 CLASS(XonoticServerCreateTab, XonoticTab)
 	METHOD(XonoticServerCreateTab, fill, void(entity));
+	METHOD(XonoticServerCreateTab, draw, void(entity)); // Orbit: tarjetas de fondo
 	METHOD(XonoticServerCreateTab, gameTypeChangeNotify, void(entity));
 	METHOD(XonoticServerCreateTab, gameTypeSelectNotify, void(entity));
 	ATTRIB(XonoticServerCreateTab, intendedWidth, float, 0.9);

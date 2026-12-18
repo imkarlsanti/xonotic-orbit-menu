@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticWinnerDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticWinnerDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticWinnerDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticWinnerDialog, orbitSection, int, 0);
 	METHOD(XonoticWinnerDialog, fill, void(entity));
 	METHOD(XonoticWinnerDialog, focusEnter, void(entity));
 	ATTRIB(XonoticWinnerDialog, title, string, _("Winner"));

@@ -81,3 +81,11 @@ void XonoticUserSettingsTab_fill(entity me)
 		me.TD(me, 1, 2.3, e = makeXonoticCheckBox(0, "cl_gentle_messages", _("Just the language")));
 			setDependent(e, "cl_gentle", 0, 0);
 }
+
+void XonoticUserSettingsTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0, 0, me.rows - 1.4, 2.75);
+	Orbit_drawCard(me, 0, 3.25, me.rows - 1.4, me.columns - 3.25);
+	SUPER(XonoticUserSettingsTab).draw(me);
+}

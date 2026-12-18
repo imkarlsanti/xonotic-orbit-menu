@@ -1,7 +1,11 @@
 #pragma once
 
 #include "dialog.qh"
-CLASS(XonoticCreditsDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticCreditsDialog, XonoticOrbitDialog)
+	// Orbit: marco de pantalla completa con la lista al centro
+	ATTRIB(XonoticCreditsDialog, orbitSection, int, 4);
+	ATTRIB(XonoticCreditsDialog, orbitBodyW, float, 900);
 	METHOD(XonoticCreditsDialog, fill, void(entity));
 	METHOD(XonoticCreditsDialog, focusEnter, void(entity));
 	ATTRIB(XonoticCreditsDialog, title, string, _("Credits"));

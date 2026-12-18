@@ -1,12 +1,13 @@
 #pragma once
 
 #include "rootdialog.qh"
-CLASS(XonoticTeamSelectDialog, XonoticRootDialog)
+#include "orbit.qh"
+CLASS(XonoticTeamSelectDialog, XonoticOrbitRootDialog)
 	METHOD(XonoticTeamSelectDialog, fill, void(entity));
 	METHOD(XonoticTeamSelectDialog, showNotify, void(entity));
 	ATTRIB(XonoticTeamSelectDialog, title, string, _("Team Selection"));
 	ATTRIB(XonoticTeamSelectDialog, color, vector, SKINCOLOR_DIALOG_TEAMSELECT);
-	ATTRIB(XonoticTeamSelectDialog, intendedWidth, float, 0.4);
+	ATTRIB(XonoticTeamSelectDialog, intendedWidth, float, 0.5); // Orbit: cabe el texto de «selección automática»
 	ATTRIB(XonoticTeamSelectDialog, rows, float, 5);
 	ATTRIB(XonoticTeamSelectDialog, columns, float, 4);
 	ATTRIB(XonoticTeamSelectDialog, name, string, "TeamSelect");
@@ -15,4 +16,6 @@ CLASS(XonoticTeamSelectDialog, XonoticRootDialog)
 	ATTRIB(XonoticTeamSelectDialog, team3, entity);
 	ATTRIB(XonoticTeamSelectDialog, team4, entity);
 	ATTRIB(XonoticTeamSelectDialog, requiresConnection, bool, true);
+	// Orbit: placa compacta (orbit_frame.qc)
+	ATTRIB(XonoticTeamSelectDialog, orbitHeading, string, _("CHOOSE YOUR TEAM"));
 ENDCLASS(XonoticTeamSelectDialog)

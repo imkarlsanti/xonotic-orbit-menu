@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticUserbindEditDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticUserbindEditDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticUserbindEditDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticUserbindEditDialog, orbitSection, int, 3);
 	METHOD(XonoticUserbindEditDialog, loadUserBind, void(entity, string, string, string));
 	METHOD(XonoticUserbindEditDialog, fill, void(entity));
 	ATTRIB(XonoticUserbindEditDialog, title, string, _("User defined key bind"));

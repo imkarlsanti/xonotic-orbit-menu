@@ -209,6 +209,36 @@ def row(state):
     return cv.done(0.45 if state == "d" else 1.0)
 
 
+def tab(state):
+    """Pestaña de Ajustes (256x64). La elegida (c) lleva el subrayado naranja."""
+    cv = Canvas(256, 64)
+    box, cuts = (4, 4, 252, 60), (12, 0, 12, 0)
+    if state in ("n", "d"):
+        cv.plate(box, cuts, ("solid", (110, 180, 255, 64)), ("solid", (10, 26, 50, 205)), 1.2)
+    elif state == "f":
+        cv.plate(box, cuts, ("solid", (160, 210, 255, 170)),
+                 ("grad", "y", [(0, (26, 70, 132, 225)), (1, (12, 36, 74, 225))]), 1.6)
+    elif state == "c":
+        cv.plate(box, cuts, ("grad", "x", [(0, hexc("a6ddff", 240)), (1, hexc("3d8fe0", 215))]),
+                 ("grad", "y", [(0, (36, 110, 210, 238)), (1, (16, 56, 116, 238))]), 2.0)
+        cv.fill_poly([(18, 53), (238, 53), (238, 57), (18, 57)], ("solid", ORANGE))
+    return cv.done(0.45 if state == "d" else 1.0)
+
+
+def setrow(state):
+    """Fila de Ajustes (512x64): normal (n) y elegida (f, con la marca naranja)."""
+    cv = Canvas(512, 64)
+    box, cuts = (2, 2, 510, 62), (10, 0, 10, 0)
+    if state == "n":
+        cv.plate(box, cuts, ("solid", (110, 180, 255, 34)),
+                 ("grad", "x", [(0, (10, 24, 46, 205)), (1, (10, 24, 46, 150))]), 1.0)
+    else:
+        cv.plate(box, cuts, ("grad", "x", [(0, hexc("a6ddff", 225)), (1, hexc("3d8fe0", 130))]),
+                 ("grad", "x", [(0, (30, 86, 170, 228)), (1, (14, 40, 84, 196))]), 1.6)
+        marker(cv, 2, 14, 7, 50, radius=3)
+    return cv.done()
+
+
 def cta(state, pad=12):
     """Botón principal naranja (512x128)."""
     cv = Canvas(512, 128)
@@ -567,6 +597,7 @@ def main():
         put("buttongray_" + s, buttongray(s))
         put("bigbutton_" + s, bigbutton(s))
         put("bigbuttongray_" + s, buttongray(s, 512, 128, 23))
+        put("tab_" + s, tab(s))
     for s in "nfc":
         put("chip_" + s, chip(s))
         put("closebutton_" + s, closebutton(s))
@@ -574,6 +605,8 @@ def main():
         put("colorbutton_" + s, colorbutton(s))
         put("scrollbar_" + s, scrollbar_thumb(s))
         put("slider_" + s, slider_knob(s))
+    for s in "nf":
+        put("setrow_" + s, setrow(s))
     put("slider_d", slider_knob("d"))
     put("slider_s", slider_track())
     put("scrollbar_s", scrollbar_track())

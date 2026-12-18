@@ -1,8 +1,10 @@
 #pragma once
 
 #include "tab.qh"
+#include "orbit.qh"
 CLASS(XonoticGameCrosshairSettingsTab, XonoticTab)
 	METHOD(XonoticGameCrosshairSettingsTab, fill, void(entity));
+	METHOD(XonoticGameCrosshairSettingsTab, draw, void(entity)); // Orbit: tarjetas de fondo
 	METHOD(XonoticGameCrosshairSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGameCrosshairSettingsTab, title, string, _("Crosshair"));
 	ATTRIB(XonoticGameCrosshairSettingsTab, intendedWidth, float, 0.9);

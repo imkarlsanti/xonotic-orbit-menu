@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticServerInfoDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticServerInfoDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticServerInfoDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticServerInfoDialog, orbitSection, int, 1);
 	METHOD(XonoticServerInfoDialog, loadServerInfo, void(entity, float));
 	METHOD(XonoticServerInfoDialog, fill, void(entity));
 	ATTRIB(XonoticServerInfoDialog, title, string, _("Server Info"));

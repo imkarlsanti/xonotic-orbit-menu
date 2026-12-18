@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticLanguageWarningDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticLanguageWarningDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticLanguageWarningDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticLanguageWarningDialog, orbitSection, int, 3);
 	METHOD(XonoticLanguageWarningDialog, fill, void(entity));
 	ATTRIB(XonoticLanguageWarningDialog, title, string, _("Warning"));
 	ATTRIB(XonoticLanguageWarningDialog, color, vector, SKINCOLOR_DIALOG_HUDCONFIRM);

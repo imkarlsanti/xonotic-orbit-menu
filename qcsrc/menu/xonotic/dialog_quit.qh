@@ -1,13 +1,23 @@
 #pragma once
 
 #include "dialog.qh"
-CLASS(XonoticQuitDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticQuitDialog, XonoticOrbitDialog)
+	// Orbit: placa compacta; en partida también ofrece abandonar la partida
+	METHOD(XonoticQuitDialog, draw, void(entity));
+	ATTRIB(XonoticQuitDialog, orbitFullscreen, bool, false);
+	ATTRIB(XonoticQuitDialog, orbitHeading, string, _("QUIT XONOTIC?"));
+	ATTRIB(XonoticQuitDialog, orbitHeadH, float, 158);
+	ATTRIB(XonoticQuitDialog, orbitLeave, entity);
+	ATTRIB(XonoticQuitDialog, orbitQuit, entity);
+	ATTRIB(XonoticQuitDialog, orbitCancel, entity);
+	ATTRIB(XonoticQuitDialog, orbitLayout, float, -1);
 	METHOD(XonoticQuitDialog, fill, void(entity));
 	ATTRIB(XonoticQuitDialog, title, string, _("Quit"));
 	ATTRIB(XonoticQuitDialog, tooltip, string, _("Quit the game"));
 	ATTRIB(XonoticQuitDialog, color, vector, SKINCOLOR_DIALOG_QUIT);
-	ATTRIB(XonoticQuitDialog, intendedWidth, float, 0.5);
-	ATTRIB(XonoticQuitDialog, rows, float, 3);
-	ATTRIB(XonoticQuitDialog, columns, float, 2);
+	ATTRIB(XonoticQuitDialog, intendedWidth, float, 0.78);
+	ATTRIB(XonoticQuitDialog, rows, float, 1.4);
+	ATTRIB(XonoticQuitDialog, columns, float, 3);
 	ATTRIB(XonoticQuitDialog, name, string, "Quit");
 ENDCLASS(XonoticQuitDialog)

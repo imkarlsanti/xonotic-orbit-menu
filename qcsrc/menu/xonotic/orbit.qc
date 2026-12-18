@@ -87,6 +87,14 @@ void Orbit_selectSectionOf(entity home, entity dlg)
 void Orbit_NavClick(entity btn, entity dlg)
 {
 	Orbit_selectSectionOf(btn.parent, dlg);
+	// en partida, «Salir» muestra sus opciones (abandonar la partida o cerrar
+	// Xonotic) en lugar de preguntar directamente si se quiere cerrar el juego
+	if (dlg == orbit_dialog[5] && (gamestatus & (GAME_ISSERVER | GAME_CONNECTED)))
+	{
+		entity home = btn.parent;
+		home.setFocus(home, home.cta);
+		return;
+	}
 	DialogOpenButton_Click(btn, dlg);
 }
 
@@ -145,8 +153,33 @@ void XonoticOrbitButton_playClickSound(entity me)
 {
 	if (me.onClick == Orbit_NavClick || me.onClick == Orbit_OpenTarget)
 		m_play_click_sound(MENU_SOUND_OPEN);
+	else if (me.onClick == Orbit_frameBack_Click)
+		m_play_click_sound(MENU_SOUND_CLOSE);
 	else
 		m_play_click_sound(MENU_SOUND_EXECUTE);
+}
+
+// retícula de foco: esquinas en L justo fuera del control (en coordenadas del control)
+void Orbit_drawFocusCorners(vector px, vector col, float a)
+{
+	float d = 6, L = 11, T = 2;
+	vector o = '0 0 0', sz = '0 0 0';
+	for (int i = 0; i < 4; ++i)
+	{
+		bool r = ((i & 1) != 0), b = ((i & 2) != 0);
+		float cx = (r ? 1 + d * px.x : -d * px.x);
+		float cy = (b ? 1 + d * px.y : -d * px.y);
+		o.x = (r ? cx - L * px.x : cx);
+		o.y = (b ? cy - T * px.y : cy);
+		sz.x = L * px.x;
+		sz.y = T * px.y;
+		draw_Fill(o, sz, col, a);
+		o.x = (r ? cx - T * px.x : cx);
+		o.y = (b ? cy - L * px.y : cy);
+		sz.x = T * px.x;
+		sz.y = L * px.y;
+		draw_Fill(o, sz, col, a);
+	}
 }
 
 void XonoticOrbitButton_draw(entity me)
@@ -221,6 +254,31 @@ void XonoticOrbitButton_draw(entity me)
 			p.x = 28 * px.x; p.y = 0.5 - 0.5 * fs.y;
 			draw_Text(p, me.orbitTitle, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_ROW), 1, false);
 			break;
+		case ORBIT_TAB:
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "tab", st), 4 / 64, 1);
+			if (me.focused && !me.disabled)
+				Orbit_drawFocusCorners(px, ORBIT_C_ORANGE, 1);
+			draw_beginBoldFont();
+			fs = px * 17;
+			string tt = strtoupper(me.orbitTitle);
+			p.x = 0.5 - 0.5 * Orbit_spacedWidth(tt, fs, 2 * px.x);
+			p.y = 0.5 - 0.5 * fs.y;
+			Orbit_drawSpaced(p, tt, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_TEXT), 1, 2 * px.x);
+			draw_endBoldFont();
+			break;
+		case ORBIT_KEY:
+		{
+			bool lit = (hot || isPressed);
+			fs = px * 14;
+			float kw = draw_TextWidth(me.orbitNumber, false, fs) + 16 * px.x;
+			draw_Fill(eY * (0.5 - 13 * px.y), eX * kw + eY * (22 * px.y), (lit ? ORBIT_C_ORANGE : ORBIT_C_LINE), (lit ? 0.4 : 0.2));
+			draw_Fill(eY * (0.5 + 8 * px.y), eX * kw + eY * px.y, (lit ? ORBIT_C_ORANGE : ORBIT_C_LINE), (lit ? 1 : 0.45));
+			p.x = 8 * px.x; p.y = 0.5 - 9 * px.y;
+			draw_Text(p, me.orbitNumber, fs, '0.93 0.97 1', 1, false);
+			p.x = kw + 10 * px.x;
+			Orbit_drawSpaced(p, me.orbitTitle, fs, (lit ? ORBIT_C_CTA : ORBIT_C_LABEL), 1, 2 * px.x);
+			break;
+		}
 		case ORBIT_CHIP:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "chip", (st == "_d") ? "_n" : st), 4 / 128, 1);
 			fs = px * 17;
@@ -300,7 +358,10 @@ string Orbit_sectionDescription(int s)
 		case 2: return _("Watch recorded matches, browse your screenshots and listen to the Xonotic soundtrack.");
 		case 3: return _("Tune graphics, controls, audio and gameplay. Most changes apply right away.");
 		case 4: return _("Xonotic is a free and open-source game, made by volunteers since 2010.");
-		default: return _("Your settings are saved automatically when you quit.");
+		default:
+			if (gamestatus & (GAME_ISSERVER | GAME_CONNECTED))
+				return _("Leave the match to go back to the main menu, or close Xonotic. Your settings are saved automatically.");
+			return _("Your settings are saved automatically when you quit.");
 	}
 }
 
@@ -341,12 +402,18 @@ void XonoticOrbitHome_selectSection(entity me, int s)
 			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
 			break;
 		default:
-			Orbit_setAction(me, me.cta, _("QUIT GAME"), _("Close Xonotic now"), ORBIT_ACT_CMD, NULL, "quit");
 			me.leaveVisible = boolean(gamestatus & (GAME_ISSERVER | GAME_CONNECTED));
 			if (me.leaveVisible)
-				Orbit_setAction(me, me.row0, _("Leave the current match"), "", ORBIT_ACT_CMD, NULL, LEAVEMATCH_CMD);
+			{
+				// en partida lo normal es abandonarla; cerrar Xonotic pide confirmación
+				Orbit_setAction(me, me.cta, _("LEAVE THE MATCH"), _("Back to the main menu, Xonotic stays open"), ORBIT_ACT_CMD, NULL, LEAVEMATCH_CMD);
+				Orbit_setAction(me, me.row0, _("Quit Xonotic"), "", ORBIT_ACT_OPEN, orbit_dialog[5], "");
+			}
 			else
+			{
+				Orbit_setAction(me, me.cta, _("QUIT GAME"), _("Close Xonotic now"), ORBIT_ACT_CMD, NULL, "quit");
 				Orbit_setAction(me, me.row0, "", "", ORBIT_ACT_NONE, NULL, "");
+			}
 			Orbit_setAction(me, me.row1, "", "", ORBIT_ACT_NONE, NULL, "");
 			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
 			break;
@@ -423,6 +490,16 @@ void Orbit_fitHome(entity mainwin)
 	h.Container_size = sz;
 	h.ModalController_initialOrigin = o;
 	h.ModalController_initialSize = sz;
+	for (int s = 0; s < ORBIT_SECTIONS; ++s)
+	{
+		entity d = orbit_dialog[s];
+		if (!d || !d.orbitFullscreen)
+			continue;
+		d.Container_origin = o;
+		d.Container_size = sz;
+		d.ModalController_initialOrigin = o;
+		d.ModalController_initialSize = sz;
+	}
 	mainwin.resizeNotify(mainwin, '0 0 0', eX * conwidth + eY * conheight, '0 0 0', eX * conwidth + eY * conheight);
 }
 
@@ -473,6 +550,10 @@ void XonoticOrbitHome_draw(entity me)
 	float k = me.orbitScale;
 	vector fs, p;
 	entity f = me.focusedChild;
+
+	// en partida, un velo para que el juego no compita con el menú
+	if (gamestatus & (GAME_ISSERVER | GAME_CONNECTED))
+		draw_Fill('0 0 0', '1 1 0', '0.01 0.03 0.07', 0.8);
 
 	// el panel sigue a la sección enfocada (con el ratón espera un instante,
 	// para no cambiar de panel al pasar por encima camino del panel)

@@ -1,7 +1,8 @@
 #pragma once
 
-#include "rootdialog.qh"
-CLASS(XonoticFirstRunDialog, XonoticRootDialog)
+#include "orbit.qh"
+CLASS(XonoticFirstRunDialog, XonoticOrbitRootDialog)
+	ATTRIB(XonoticFirstRunDialog, orbitKicker, string, _("FIRST RUN")); // Orbit: placa compacta
 	METHOD(XonoticFirstRunDialog, fill, void(entity));
 	METHOD(XonoticFirstRunDialog, shouldShow, bool());
 	ATTRIB(XonoticFirstRunDialog, title, string, _("Welcome"));

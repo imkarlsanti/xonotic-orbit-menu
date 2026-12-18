@@ -120,3 +120,11 @@ void XonoticGameWeaponsSettingsTab_fill(entity me)
 	me.gotoRC(me, me.rows - 1, 0); me.setFirstColumn(me, me.currentColumn);
 		me.TD(me, 1, me.columns, weaponsApplyButton);
 }
+
+void XonoticGameWeaponsSettingsTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0, 0, me.rows - 1.4, 2.9);
+	Orbit_drawCard(me, 0, 3, me.rows - 1.4, me.columns - 3);
+	SUPER(XonoticGameWeaponsSettingsTab).draw(me);
+}

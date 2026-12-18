@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGameWaypointsSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGameWaypointsSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGameWaypointsSettingsTab, fill, void(entity));
 	METHOD(XonoticGameWaypointsSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGameWaypointsSettingsTab, title, string, _("Waypoints"));

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGameMessageSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGameMessageSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGameMessageSettingsTab, fill, void(entity));
 	METHOD(XonoticGameMessageSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGameMessageSettingsTab, title, string, _("Messages"));

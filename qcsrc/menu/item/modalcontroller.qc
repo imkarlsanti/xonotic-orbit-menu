@@ -95,9 +95,12 @@
 		float targetAlpha;
 
 		entity front = NULL;
+		bool fullscreenOpen = false;
 		for (e = me.firstChild; e; e = e.nextSibling)
 			if (e.ModalController_state)
 			{
+				if (e.orbitFullscreen)
+					fullscreenOpen = true;
 				if (front)
 					me.switchState(me, front, 2, 0);
 				front = e;
@@ -115,7 +118,7 @@
 				// fading out partially
 				targetOrigin = e.Container_origin; // stay as is
 				targetSize = e.Container_size;     // stay as is
-				targetAlpha = me.fadedAlpha * e.ModalController_initialAlpha;
+				targetAlpha = ((fullscreenOpen && !e.orbitFullscreen) ? 0 : me.fadedAlpha) * e.ModalController_initialAlpha;
 			}
 			else if (e.ModalController_state == 1)
 			{

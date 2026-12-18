@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGraphicsStaticSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGraphicsStaticSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGraphicsStaticSettingsTab, fill, void(entity));
 	METHOD(XonoticGraphicsStaticSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGraphicsStaticSettingsTab, title, string, _("Static"));

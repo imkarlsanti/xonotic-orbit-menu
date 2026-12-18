@@ -493,6 +493,8 @@ entity m_findtooltipitem(entity root, vector pos)
 	entity best = NULL;
 	for (entity it = root; it.instanceOfContainer; )
 	{
+		if (it.instanceOfXonoticOrbitPage)
+			return NULL; // Orbit: el panel de detalle de Ajustes ya explica cada control
 		while (it.instanceOfNexposee && it.focusedChild)
 		{
 			it = it.focusedChild;

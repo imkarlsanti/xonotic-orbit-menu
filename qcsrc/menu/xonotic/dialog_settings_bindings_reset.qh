@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticBindingsResetDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticBindingsResetDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticBindingsResetDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticBindingsResetDialog, orbitSection, int, 3);
 	METHOD(XonoticBindingsResetDialog, fill, void(entity));
 	ATTRIB(XonoticBindingsResetDialog, title, string, _("Reset key bindings"));
 	ATTRIB(XonoticBindingsResetDialog, color, vector, SKINCOLOR_DIALOG_QUIT);

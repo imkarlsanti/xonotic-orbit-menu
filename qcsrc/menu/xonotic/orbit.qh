@@ -6,6 +6,8 @@
 
 #include "../item/inputcontainer.qh"
 #include "../item/button.qh"
+#include "tab.qh"
+#include "dialog.qh"
 
 // imágenes propias de la pantalla de inicio (no dependen de la skin elegida)
 const string ORBIT_GFX = "/gfx/menu/orbit/";
@@ -18,9 +20,12 @@ const int ORBIT_SMALL = 2;  // sección pequeña (créditos, salir)
 const int ORBIT_CTA = 3;    // acción principal (naranja)
 const int ORBIT_ROW = 4;    // acción secundaria
 const int ORBIT_CHIP = 5;   // tarjeta del jugador
+const int ORBIT_TAB = 6;    // pestaña de Ajustes
+const int ORBIT_KEY = 7;    // tecla del pie de página (ESC ATRÁS)
 
 .bool orbitHomeDialog;      // diálogo que se abre encima de la pantalla de inicio
 entity orbit_dialog[ORBIT_SECTIONS]; // diálogos de las secciones, en orden
+string Orbit_sectionKicker(int s);
 
 CLASS(XonoticOrbitButton, Button)
 	METHOD(XonoticOrbitButton, draw, void(entity));
@@ -71,6 +76,97 @@ CLASS(XonoticOrbitHome, InputContainer)
 	ATTRIB(XonoticOrbitHome, orbitScale, float, 1);
 	ATTRIB(XonoticOrbitHome, orbitOrigin, vector, '0 0 0');
 ENDCLASS(XonoticOrbitHome)
+
+// ---------------------------------------------------------------- Ajustes
+// Página de Ajustes: coloca los controles de un panel clásico (hecho con la
+// cuadrícula TR/TD) en filas a lo ancho, con desplazamiento, y muestra a la
+// derecha un panel con el detalle del ajuste elegido. Ver orbit_settings.qc.
+// Posición de cada control en la cuadrícula original:
+.int orbitGridRun;          // tramo (cambia con setFirstColumn); 0 = fuera de las filas
+.float orbitGridRow, orbitGridCol, orbitGridRowspan, orbitGridColspan;
+.float orbitGridFirst, orbitGridExtent;
+.bool orbitGridHeader;      // título de grupo (texto en negrita centrado)
+// fila en la que quedó:
+.int orbitRowIdx;
+.float orbitRowKey, orbitRowY, orbitRowH;
+.bool orbitRowLead, orbitRowHeader;
+.float orbitRowSplit;        // fila «etiqueta + control»: fin de la etiqueta en la cuadrícula (0 = no)
+float orbit_pageScale;      // escala de la pantalla de Ajustes (consola por píxel de diseño)
+CLASS(XonoticOrbitPage, XonoticTab)
+	METHOD(XonoticOrbitPage, addItemSimple, void(entity, float, float, float, float, entity, vector));
+	METHOD(XonoticOrbitPage, resizeNotify, void(entity, vector, vector, vector, vector));
+	METHOD(XonoticOrbitPage, draw, void(entity));
+	METHOD(XonoticOrbitPage, keyDown, float(entity, float, float, float));
+	ATTRIB(XonoticOrbitPage, orbitScale, float, 1);
+	ATTRIB(XonoticOrbitPage, orbitOrigin, vector, '0 0 0');
+	ATTRIB(XonoticOrbitPage, orbitRuns, int, 0);
+	ATTRIB(XonoticOrbitPage, orbitLastFirst, float, -1);
+	ATTRIB(XonoticOrbitPage, orbitApply, entity);
+	ATTRIB(XonoticOrbitPage, orbitBuilt, bool, false);
+	ATTRIB(XonoticOrbitPage, orbitContentH, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitScroll, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitScrollMax, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitListW, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitViewH, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitDetX, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitDetW, float, 0);
+	ATTRIB(XonoticOrbitPage, orbitDetItem, entity);
+	ATTRIB(XonoticOrbitPage, orbitPresetAny, bool, false);
+	ATTRIB(XonoticOrbitPage, orbitPreset0, string);
+	ATTRIB(XonoticOrbitPage, orbitPreset1, string);
+	ATTRIB(XonoticOrbitPage, orbitPreset2, string);
+	ATTRIB(XonoticOrbitPage, orbitPreset3, string);
+	ATTRIB(XonoticOrbitPage, orbitPreset4, string);
+	ATTRIB(XonoticOrbitPage, orbitRelOrigin, vector, '0 0 0');
+	ATTRIB(XonoticOrbitPage, orbitRelSize, vector, '0 0 0');
+	ATTRIB(XonoticOrbitPage, orbitAbsOrigin, vector, '0 0 0');
+	ATTRIB(XonoticOrbitPage, orbitAbsSize, vector, '0 0 0');
+ENDCLASS(XonoticOrbitPage)
+// Orbit: diálogo con el marco de Orbit (orbit_frame.qc). A pantalla completa:
+// cabecera con la sección, pestañas propias, cuerpo en la zona central y pie con
+// ESC. Compacto (orbitFullscreen = false): placa con título encima de los controles.
+CLASS(XonoticOrbitDialog, XonoticDialog)
+	METHOD(XonoticOrbitDialog, configureDialog, void(entity));
+	METHOD(XonoticOrbitDialog, resizeNotify, void(entity, vector, vector, vector, vector));
+	METHOD(XonoticOrbitDialog, draw, void(entity));
+	METHOD(XonoticOrbitDialog, keyDown, float(entity, float, float, float));
+	METHOD(XonoticOrbitDialog, orbitDrawHints, void(entity));
+	METHOD(XonoticOrbitDialog, orbitDrawBody, void(entity)); // fondo del cuerpo, debajo de los controles
+	ATTRIB(XonoticOrbitDialog, borderLines, float, 0);
+	ATTRIB(XonoticOrbitDialog, orbitFullscreen, bool, true);
+	ATTRIB(XonoticOrbitDialog, orbitScale, float, 1);
+	ATTRIB(XonoticOrbitDialog, orbitOrigin, vector, '0 0 0');
+	ATTRIB(XonoticOrbitDialog, orbitSection, int, -1);  // sección del inicio, para la cabecera
+	ATTRIB(XonoticOrbitDialog, orbitHeading, string);   // título; si no, el de la sección
+	ATTRIB(XonoticOrbitDialog, orbitKicker, string);    // compacto: texto sobre el título
+	ATTRIB(XonoticOrbitDialog, orbitText, string);      // compacto: texto bajo el título
+	ATTRIB(XonoticOrbitDialog, orbitHeadH, float, 112); // compacto: alto de la cabecera
+	ATTRIB(XonoticOrbitDialog, orbitBodyW, float, 0);   // ancho máximo del cuerpo (0 = todo)
+	ATTRIB(XonoticOrbitDialog, orbitTabs, entity);
+	ATTRIB(XonoticOrbitDialog, orbitBack, entity);
+	ATTRIB(XonoticOrbitDialog, orbitRO, vector, '0 0 0'); // rectángulo del cuerpo (relativo al diálogo)
+	ATTRIB(XonoticOrbitDialog, orbitRS, vector, '0 0 0');
+ENDCLASS(XonoticOrbitDialog)
+// Orbit: diálogo de los que se abren encima de la partida (menú de partida,
+// bienvenida, equipos), en el formato compacto del marco
+CLASS(XonoticOrbitRootDialog, XonoticOrbitDialog)
+	METHOD(XonoticOrbitRootDialog, showNotify, void(entity));
+	METHOD(XonoticOrbitRootDialog, close, void(entity));
+	ATTRIB(XonoticOrbitRootDialog, orbitFullscreen, bool, false);
+	ATTRIB(XonoticOrbitRootDialog, orbitKicker, string, _("IN A MATCH"));
+ENDCLASS(XonoticOrbitRootDialog)
+.bool orbitInBody;
+.vector orbitBodyO, orbitBodyS;
+float Orbit_screenScale();
+entity Orbit_frameTab(entity frame, entity mc, string title, entity tab);
+entity Orbit_frameBack(entity frame);
+void Orbit_frameBack_Click(entity btn, entity frame);
+entity Orbit_frameTop(entity me);
+void Orbit_focusPath(entity top, entity target);
+bool Orbit_isInside(entity e, entity box);
+entity Orbit_firstFocusable(entity c);
+void Orbit_bodyMoveX(entity me, entity e, float x);
+void Orbit_drawCard(entity me, float row, float col, float rows, float cols);
 
 entity makeXonoticOrbitHome(entity mainwin);
 void Orbit_fitHome(entity mainwin);

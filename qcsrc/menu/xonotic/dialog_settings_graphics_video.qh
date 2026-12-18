@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGraphicsVideoSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGraphicsVideoSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGraphicsVideoSettingsTab, fill, void(entity));
 	METHOD(XonoticGraphicsVideoSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGraphicsVideoSettingsTab, title, string, _("Video"));

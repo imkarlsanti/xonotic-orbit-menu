@@ -1,4 +1,5 @@
 #include "topictab.qh"
+#include "orbit.qh"
 
 // Must be implemented by derivative classes
 METHOD(XonoticTopicTabSource, getEntry, entity(entity me, int i, void(string name, string icon) returns))
@@ -29,15 +30,23 @@ METHOD(XonoticTopicTabList, drawListBoxItem, void(entity me, int i, vector absSi
 {
 	if (!me.source || !me.source.getEntry(me.source, i, XonoticTopicTabList_getNameIcon_cb))
 		return;
+	// Orbit: temas como filas (la placa azul con la marca naranja es el tema elegido)
+	vector po = '0 0 0', ps = '1 1 0';
+	po.y = 0.08;
+	ps.y = 0.84;
 	if (isSelected)
-		draw_Fill('0 0 0', '1 1 0', SKINCOLOR_LISTBOX_SELECTED, SKINALPHA_LISTBOX_SELECTED);
-	else if (isFocused)
+		draw_ButtonPicture(po, strcat(ORBIT_GFX, "setrow_f"), ps, '1 1 1', 1);
+	else
 	{
-		me.focusedItemAlpha = getFadedAlpha(me.focusedItemAlpha, SKINALPHA_LISTBOX_FOCUSED, SKINFADEALPHA_LISTBOX_FOCUSED);
-		draw_Fill('0 0 0', '1 1 0', SKINCOLOR_LISTBOX_FOCUSED, me.focusedItemAlpha);
+		draw_ButtonPicture(po, strcat(ORBIT_GFX, "setrow_n"), ps, '1 1 1', 0.75);
+		if (isFocused)
+		{
+			me.focusedItemAlpha = getFadedAlpha(me.focusedItemAlpha, SKINALPHA_LISTBOX_FOCUSED, SKINFADEALPHA_LISTBOX_FOCUSED);
+			draw_ButtonPicture(po, strcat(ORBIT_GFX, "setrow_f"), ps, '1 1 1', 0.45 * me.focusedItemAlpha);
+		}
 	}
-	string s = draw_TextShortenToWidth(strdecolorize(XonoticTopicTabList_cb_name), 1, 0, me.realFontSize);
-	draw_Text(vec2(0.5 * me.realFontSize.x, me.realUpperMargin), s, me.realFontSize, '1 1 1', SKINALPHA_TEXT, 0);
+	string s = draw_TextShortenToWidth(strdecolorize(XonoticTopicTabList_cb_name), 1 - 1.2 * me.realFontSize.x, 0, me.realFontSize);
+	draw_Text(vec2(0.9 * me.realFontSize.x, me.realUpperMargin), s, me.realFontSize, (isSelected ? '1 1 1' : '0.81 0.90 1'), 1, 0);
 }
 
 METHOD(XonoticTopicTabList, focusedItemChangeNotify, void(entity me))
@@ -104,6 +113,8 @@ METHOD(XonoticTopicTab, topicChangeNotify, void(entity, entity me))
 		return;
 	if (tab_removing)
 	{
+		if (c.focusedChild == tab_removing)
+			c.setFocus(c, NULL); // Orbit: que las teclas no sigan yendo al tema que se quita
 		me.currentItem = NULL;
 		c.removeItem(c, tab_removing);
 	}

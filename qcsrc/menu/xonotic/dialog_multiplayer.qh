@@ -1,7 +1,10 @@
 #pragma once
 
 #include "dialog.qh"
-CLASS(XonoticMultiplayerDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticMultiplayerDialog, XonoticOrbitDialog)
+	// Orbit: marco de pantalla completa (orbit_frame.qc)
+	ATTRIB(XonoticMultiplayerDialog, orbitSection, int, 1);
 	METHOD(XonoticMultiplayerDialog, fill, void(entity));
 	ATTRIB(XonoticMultiplayerDialog, title, string, _("Multiplayer"));
 	ATTRIB(XonoticMultiplayerDialog, tooltip, string, _("Play online, against your friends in LAN, or change player settings"));

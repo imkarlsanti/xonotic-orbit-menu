@@ -1,16 +1,21 @@
 #pragma once
 
 #include "rootdialog.qh"
-CLASS(XonoticGameMenuDialog, XonoticRootDialog)
+#include "orbit.qh"
+CLASS(XonoticGameMenuDialog, XonoticOrbitRootDialog)
 	METHOD(XonoticGameMenuDialog, draw, void(entity));
 	METHOD(XonoticGameMenuDialog, destroy, void(entity));
 	METHOD(XonoticGameMenuDialog, fill, void(entity));
 	ATTRIB(XonoticGameMenuDialog, title, string, _("Game menu"));
 	ATTRIB(XonoticGameMenuDialog, color, vector, SKINCOLOR_DIALOG_QUIT);
-	ATTRIB(XonoticGameMenuDialog, intendedWidth, float, 0.3);
-	ATTRIB(XonoticGameMenuDialog, rows, float, 14);
-	ATTRIB(XonoticGameMenuDialog, columns, float, 1);
+	ATTRIB(XonoticGameMenuDialog, intendedWidth, float, 0.5);
+	ATTRIB(XonoticGameMenuDialog, rows, float, 7.6);
+	ATTRIB(XonoticGameMenuDialog, columns, float, 2);
 	ATTRIB(XonoticGameMenuDialog, name, string, "GameMenu");
 	ATTRIB(XonoticGameMenuDialog, requiresConnection, bool, true);
 	ATTRIB(XonoticGameMenuDialog, joinButton, entity, world);
+	// Orbit: placa compacta en dos columnas (orbit_frame.qc)
+	ATTRIB(XonoticGameMenuDialog, orbitHeading, string, _("GAME MENU"));
+	ATTRIB(XonoticGameMenuDialog, orbitText, string, _("Press Esc to go back to the match."));
+	ATTRIB(XonoticGameMenuDialog, orbitHeadH, float, 150);
 ENDCLASS(XonoticGameMenuDialog)

@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticHUDConfirmDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticHUDConfirmDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticHUDConfirmDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticHUDConfirmDialog, orbitSection, int, 3);
 	METHOD(XonoticHUDConfirmDialog, fill, void(entity));
 	ATTRIB(XonoticHUDConfirmDialog, title, string, _("Enter HUD editor"));
 	ATTRIB(XonoticHUDConfirmDialog, color, vector, SKINCOLOR_DIALOG_HUDCONFIRM);

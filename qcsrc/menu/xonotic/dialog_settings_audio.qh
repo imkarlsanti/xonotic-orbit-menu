@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticAudioSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticAudioSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticAudioSettingsTab, fill, void(entity));
 	ATTRIB(XonoticAudioSettingsTab, intendedWidth, float, 0.9);
 	ATTRIB(XonoticAudioSettingsTab, rows, float, 15.5);

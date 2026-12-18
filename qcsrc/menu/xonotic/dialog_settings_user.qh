@@ -1,8 +1,10 @@
 #pragma once
 
 #include "tab.qh"
+#include "orbit.qh"
 CLASS(XonoticUserSettingsTab, XonoticTab)
 	METHOD(XonoticUserSettingsTab, fill, void(entity));
+	METHOD(XonoticUserSettingsTab, draw, void(entity)); // Orbit: tarjetas de fondo
 	ATTRIB(XonoticUserSettingsTab, intendedWidth, float, 0.9);
 	ATTRIB(XonoticUserSettingsTab, rows, float, 15.5);
 	ATTRIB(XonoticUserSettingsTab, columns, float, 6);

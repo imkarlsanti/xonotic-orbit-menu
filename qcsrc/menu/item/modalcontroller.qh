@@ -40,6 +40,10 @@ CLASS(ModalController, Container)
 	ATTRIB(ModalController, fadedAlpha, float, 0.3);
 ENDCLASS(ModalController)
 
+// Orbit: diálogo que ocupa toda la pantalla; mientras está abierto, lo que
+// queda detrás (la pantalla de inicio) se oculta en vez de atenuarse.
+.bool orbitFullscreen;
+
 .float ModalController_state;
 .entity tabSelectingButton;
 .vector origin;

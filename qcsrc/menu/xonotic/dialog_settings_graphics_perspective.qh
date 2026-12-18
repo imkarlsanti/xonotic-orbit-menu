@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGraphicsPerspectiveSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGraphicsPerspectiveSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGraphicsPerspectiveSettingsTab, fill, void(entity));
 	METHOD(XonoticGraphicsPerspectiveSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGraphicsPerspectiveSettingsTab, title, string, _("Perspective"));

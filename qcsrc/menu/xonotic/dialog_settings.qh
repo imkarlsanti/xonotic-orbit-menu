@@ -1,8 +1,13 @@
 #pragma once
 
 #include "dialog.qh"
-CLASS(XonoticSettingsDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticSettingsDialog, XonoticOrbitDialog)
 	METHOD(XonoticSettingsDialog, fill, void(entity));
+	// Orbit: marco de XonoticOrbitDialog; teclado y ayudas propios (orbit_settings.qc)
+	METHOD(XonoticSettingsDialog, keyDown, float(entity, float, float, float));
+	METHOD(XonoticSettingsDialog, orbitDrawHints, void(entity));
+	ATTRIB(XonoticSettingsDialog, orbitSection, int, 3);
 	ATTRIB(XonoticSettingsDialog, title, string, _("Settings"));
 	ATTRIB(XonoticSettingsDialog, name, string, "settings");
 	ATTRIB(XonoticSettingsDialog, tooltip, string, _("Change the game settings"));

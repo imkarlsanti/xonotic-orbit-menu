@@ -256,6 +256,7 @@ void setDependentWeird(entity e, float(entity) func)
 
 void setZonedTooltip(entity e, string theTooltip, string theCvar)
 {
+	e.orbitNoDesc = (theTooltip == "-");
 	if(theTooltip == "") // no tooltip, use cvar description then
 	{
 		if(theCvar != "" && prvm_language == "en")

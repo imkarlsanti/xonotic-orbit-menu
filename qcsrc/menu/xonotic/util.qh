@@ -34,6 +34,7 @@ void setDependentStringNotEqual(entity e, string theCvarName, string theCvarValu
 void setDependentWeird(entity e, float(entity) func);
 
 void setZonedTooltip(entity e, string theTooltip, string theCvar);
+.bool orbitNoDesc; // Orbit: el menú pidió no usar la descripción de la variable ("-")
 void clearTooltip(entity e);
 
 string resolvemod(string m);

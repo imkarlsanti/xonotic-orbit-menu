@@ -1,7 +1,8 @@
 #pragma once
 
 #include "rootdialog.qh"
-CLASS(XonoticWelcomeDialog, XonoticRootDialog)
+#include "orbit.qh"
+CLASS(XonoticWelcomeDialog, XonoticOrbitRootDialog)
 	METHOD(XonoticWelcomeDialog, fill, void(entity));
 	ATTRIB(XonoticWelcomeDialog, title, string, _("Welcome"));
 	ATTRIB(XonoticWelcomeDialog, color, vector, SKINCOLOR_DIALOG_WELCOME);
@@ -22,4 +23,6 @@ CLASS(XonoticWelcomeDialog, XonoticRootDialog)
 	ATTRIB(XonoticWelcomeDialog, joinButton_ent, entity, world);
 	ATTRIB(XonoticWelcomeDialog, spectateButton_ent, entity, world);
 	ATTRIB(XonoticWelcomeDialog, requiresConnection, bool, true);
+	// Orbit: placa compacta; el título es el nombre del servidor (orbit_frame.qc)
+	ATTRIB(XonoticWelcomeDialog, orbitKicker, string, _("SERVER"));
 ENDCLASS(XonoticWelcomeDialog)

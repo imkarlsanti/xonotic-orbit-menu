@@ -1,7 +1,9 @@
 #pragma once
 
-#include "dialog.qh"
-CLASS(XonoticMapInfoDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticMapInfoDialog, XonoticOrbitDialog)
+	ATTRIB(XonoticMapInfoDialog, orbitFullscreen, bool, false); // Orbit: placa compacta
+	ATTRIB(XonoticMapInfoDialog, orbitSection, int, 1);
 	METHOD(XonoticMapInfoDialog, fill, void(entity));
 	METHOD(XonoticMapInfoDialog, loadMapInfo, void(entity, float, entity));
 	ATTRIB(XonoticMapInfoDialog, title, string, _("Map Information"));

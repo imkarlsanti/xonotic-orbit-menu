@@ -1,11 +1,13 @@
 #pragma once
 
 #include "tab.qh"
+#include "orbit.qh"
 CLASS(XonoticProfileTab, XonoticTab)
 	METHOD(XonoticProfileTab, fill, void(entity));
+	METHOD(XonoticProfileTab, draw, void(entity)); // Orbit: tarjetas de fondo
 	ATTRIB(XonoticProfileTab, intendedWidth, float, 0.9);
 	ATTRIB(XonoticProfileTab, rows, float, 23);
-	ATTRIB(XonoticProfileTab, columns, float, 6.1);  // added extra .2 for center space
+	ATTRIB(XonoticProfileTab, columns, float, 9);  // Orbit: tres columnas
 	ATTRIB(XonoticProfileTab, playerNameLabel, entity);
 	ATTRIB(XonoticProfileTab, name, string, "profile");
 ENDCLASS(XonoticProfileTab)

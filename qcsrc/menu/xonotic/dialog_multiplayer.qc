@@ -7,15 +7,12 @@
 
 void XonoticMultiplayerDialog_fill(entity me)
 {
-	entity mc, e;
-	mc = makeXonoticTabController(me.rows - 1);
-	me.TR(me);
-		me.TD(me, 1, 4/3, e = mc.makeTabButton_T(mc, _("Servers"), makeXonoticServerListTab(),
-			_("Find servers to play on")));
-		me.TD(me, 1, 4/3, e = mc.makeTabButton_T(mc, _("Create"), makeXonoticServerCreateTab(),
-			_("Host your own game")));
-		me.TD(me, 1, 4/3, e = mc.makeTabButton(mc, _("Profile"), makeXonoticProfileTab()));
-
-	me.TR(me);
-		me.TD(me, me.rows - 1, me.columns, mc);
+	// Orbit: pestañas y pie del marco (orbit_frame.qc)
+	entity mc = makeXonoticTabController(me.rows - 1);
+	me.orbitTabs = mc;
+	Orbit_frameTab(me, mc, _("Servers"), makeXonoticServerListTab());
+	Orbit_frameTab(me, mc, _("Create"),  makeXonoticServerCreateTab());
+	Orbit_frameTab(me, mc, _("Profile"), makeXonoticProfileTab());
+	me.addItem(me, mc, '0 0 0', '1 1 0', 1);
+	me.orbitBack = Orbit_frameBack(me);
 }

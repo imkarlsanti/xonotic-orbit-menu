@@ -6,13 +6,10 @@
 
 void XonoticCreditsDialog_fill(entity me)
 {
-	entity e;
+	// Orbit: sin el botón «OK»; el pie del marco tiene ESC
 	me.TR(me);
-		me.TD(me, me.rows - 1, me.columns, me.creditsList = makeXonoticCreditsList());
-	me.gotoRC(me, me.rows - 1, 0);
-		me.TD(me, 1, me.columns, e = makeXonoticButton(_("OK"), '0 0 0'));
-			e.onClick = Dialog_Close;
-			e.onClickEntity = me;
+		me.TD(me, me.rows, me.columns, me.creditsList = makeXonoticCreditsList());
+	me.orbitBack = Orbit_frameBack(me);
 }
 void XonoticCreditsDialog_focusEnter(entity me)
 {

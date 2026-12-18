@@ -36,22 +36,23 @@ void XonoticProfileTab_fill(entity me)
 		profileApplyButton.disableOnClick = true;
 		profileApplyButton.disabled = true;
 
-	// ==============
-	//  NAME SECTION
-	// ==============
-	me.gotoRC(me, 0.5, 0);
-		me.TD(me, 1, 3, me.playerNameLabel = makeXonoticHeaderLabel(_("Name")));
+	// Orbit: tres columnas; a la izquierda el nombre y los colores, en el
+	// centro el modelo y a la derecha las estadísticas y el idioma
+	float C1 = 3.75, C2 = 6.3;
+	float W0 = 3.45, W1 = 2.25, W2 = me.columns - C2;
 
-	me.gotoRC(me, 1.5, 0);
-		me.TD(me, 1, 3, label = makeXonoticTextLabel(0.5, string_null));
+	// ---- nombre
+	me.gotoRC(me, 0.4, 0);
+		me.TD(me, 1, W0, me.playerNameLabel = makeXonoticHeaderLabel(_("Name")));
+	me.gotoRC(me, 1.4, 0);
+		me.TD(me, 1.2, W0, label = makeXonoticTextLabel(0.5, string_null));
 			label.allowCut = true;
 			label.allowColors = true;
 			label.alpha = 1;
 			label.isBold = true;
 			label.fontSize = SKINFONTSIZE_TITLE;
-
-	me.gotoRC(me, 2.5, 0);
-		me.TD(me, 1, 3.0, box = makeXonoticInputBox_T(1, "_cl_name",
+	me.gotoRC(me, 2.8, 0);
+		me.TD(me, 1, W0, box = makeXonoticInputBox_T(1, "_cl_name",
 			_("Name under which you will appear in the game")));
 			box.forbiddenCharacters = "\r\n\\\"$"; // don't care, isn't getting saved
 			box.maxLength = -127; // negative means encoded length in bytes
@@ -59,123 +60,93 @@ void XonoticProfileTab_fill(entity me)
 			box.enableClearButton = false;
 			box.applyButton = profileApplyButton;
 			label.textEntity = box;
-	me.TR(me);
-		me.TD(me, 5, 1, e = makeXonoticColorpicker(box));
-		me.TD(me, 5, 2, e = makeXonoticCharmap(box));
+	me.gotoRC(me, 4.1, 0);
+		me.TD(me, 6, 1.1, e = makeXonoticColorpicker(box));
+		me.TDempty(me, 0.1);
+		me.TD(me, 6, W0 - 1.2, e = makeXonoticCharmap(box));
 
-	// ===============
-	//  MODEL SECTION
-	// ===============
-	//me.gotoRC(me, 0.5, 3.1); me.setFirstColumn(me, me.currentColumn); // TOP RIGHT
-	//me.gotoRC(me, 9, 3.1); me.setFirstColumn(me, me.currentColumn); // BOTTOM RIGHT
-	me.gotoRC(me, 9, 0); me.setFirstColumn(me, me.currentColumn); // BOTTOM LEFT
-		me.TD(me, 1, 3, e = makeXonoticHeaderLabel(_("Model")));
+	// ---- colores, uno al lado del otro
+	me.gotoRC(me, 11.3, 0);
+		me.TD(me, 1, 1.65, e = makeXonoticHeaderLabel(_("Glowing color")));
+		me.TDempty(me, 0.15);
+		me.TD(me, 1, 1.65, e = makeXonoticHeaderLabel(_("Detail color")));
+	for(i = 0; i < 15; ++i)
+	{
+		float r = 12.5 + floor(i / 5) * 1.35, c = mod(i, 5) * 0.33;
+		me.gotoRC(me, r, c);
+		me.TDNoMargin(me, 1.2, 0.3, e = makeXonoticColorButton(1, 0, i), '0 1 0');
+			e.applyButton = profileApplyButton;
+		me.gotoRC(me, r, 1.8 + c);
+		me.TDNoMargin(me, 1.2, 0.3, e = makeXonoticColorButton(2, 1, i), '0 1 0');
+			e.applyButton = profileApplyButton;
+	}
 
-	// MODEL RIGHT, COLOR LEFT
+	// ---- modelo
 	pms = makeXonoticPlayerModelSelector();
-	me.TR(me);
-		me.TDempty(me, 1);
-		me.TD(me, 1, 0.35, e = makeXonoticButton("<<", '0 0 0'));
+	me.gotoRC(me, 0.4, C1);
+		me.TD(me, 1, W1, e = makeXonoticHeaderLabel(_("Model")));
+	me.gotoRC(me, 1.4, C1);
+		me.TD(me, 1.2, 0.4, e = makeXonoticButton("<<", '0 0 0'));
 			e.onClick = PlayerModelSelector_Prev_Click;
 			e.onClickEntity = pms;
 			e.applyButton = profileApplyButton;
-		me.TD(me, 1, 2 - 0.35 * 2, e = makeXonoticTextLabel(0.5, ""));
+		me.TD(me, 1.2, W1 - 0.8, e = makeXonoticTextLabel(0.5, ""));
 			e.colorL = SKINCOLOR_MODELTITLE;
 			e.alpha = SKINALPHA_MODELTITLE;
 			e.isBold = true;
 			e.fontSize = SKINFONTSIZE_TITLE;
 			pms.titleLabel = e;
-		me.TD(me, 1, 0.35, e = makeXonoticButton(">>", '0 0 0'));
+		me.TD(me, 1.2, 0.4, e = makeXonoticButton(">>", '0 0 0'));
 			e.onClick = PlayerModelSelector_Next_Click;
 			e.onClickEntity = pms;
 			e.applyButton = profileApplyButton;
-	me.TR(me);
-		me.TDempty(me, 1);
+	me.gotoRC(me, 2.9, C1);
 #ifdef XONVOTE186
-		me.TD(me, 9.5, 2, pms);
-	me.gotoRC(me, 20.5, 0);
-		me.TDempty(me, 1);
-		me.TD(me, 1, 2, e = makeXonoticTextLabel(0.5, ""));
+		me.TD(me, 15.6, W1, pms);
+	me.gotoRC(me, 18.7, C1);
+		me.TD(me, 1, W1, e = makeXonoticTextLabel(0.5, ""));
 			e.fontSize = SKINFONTSIZE_NORMAL;
 			pms.controlledTextLabel = e;
 #else
-		me.TD(me, 10.5, 2, pms);
+		me.TD(me, 16.6, W1, pms);
 #endif
 
-	// MODEL RIGHT, COLOR LEFT
-	me.gotoRC(me, 10, 0); me.setFirstColumn(me, me.currentColumn);
-	me.TR(me);
-		me.TD(me, 1, 1, e = makeXonoticHeaderLabel(_("Glowing color")));
-		for(i = 0; i < 15; ++i)
-		{
-			if(mod(i, 5) == 0)
-				me.TR(me);
-			me.TDNoMargin(me, 1, 0.2, e = makeXonoticColorButton(1, 0, i), '0 1 0');
-				e.applyButton = profileApplyButton;
-		}
-	me.TR(me);
-	me.TR(me);
-		me.TD(me, 1, 1, e = makeXonoticHeaderLabel(_("Detail color")));
-		for(i = 0; i < 15; ++i)
-		{
-			if(mod(i, 5) == 0)
-				me.TR(me);
-			me.TDNoMargin(me, 1, 0.2, e = makeXonoticColorButton(2, 1, i), '0 1 0');
-				e.applyButton = profileApplyButton;
-		}
-
-	// ====================
-	//  STATISTICS SECTION
-	// ====================
-	me.gotoRC(me, 0.5, 3.1); me.setFirstColumn(me, me.currentColumn); // TOP RIGHT
-	//me.gotoRC(me, 9, 3.1); me.setFirstColumn(me, me.currentColumn); // BOTTOM RIGHT
-	//me.gotoRC(me, 9, 0); me.setFirstColumn(me, me.currentColumn); // BOTTOM LEFT
-		me.TD(me, 1, 3, e = makeXonoticHeaderLabel(_("Statistics")));
-
-	me.TR(me);
-		me.TDempty(me, 0.25);
-		me.TD(me, 1, 2.5, e = makeXonoticCheckBox(0, "cl_allow_uidtracking", _("Allow player statistics to track your client")));
+	// ---- estadísticas
+	me.gotoRC(me, 0.4, C2);
+		me.TD(me, 1, W2, e = makeXonoticHeaderLabel(_("Statistics")));
+	me.gotoRC(me, 1.6, C2);
+		me.TD(me, 1, W2, e = makeXonoticCheckBox(0, "cl_allow_uidtracking", _("Allow player statistics to track your client")));
 			e.sendCvars = true;
-	me.TR(me);
-		me.TDempty(me, 0.25);
-		me.TD(me, 1, 2.5, e = makeXonoticCheckBox(0, "cl_allow_uid2name", _("Allow player statistics to use your nickname")));
+	me.gotoRC(me, 2.6, C2);
+		me.TD(me, 1, W2, e = makeXonoticCheckBox(0, "cl_allow_uid2name", _("Allow player statistics to use your nickname")));
 			e.sendCvars = true;
 			setDependent(e, "cl_allow_uidtracking", 1, 1);
-	me.TR(me);
-		me.TDempty(me, 0.25);
-		me.TD(me, 1, 2.5, e = makeXonoticCheckBox(0, "cl_allow_uidranking", _("Allow player statistics to rank you in leaderboards")));
+	me.gotoRC(me, 3.6, C2);
+		me.TD(me, 1, W2, e = makeXonoticCheckBox(0, "cl_allow_uidranking", _("Allow player statistics to rank you in leaderboards")));
 			e.sendCvars = true;
 			setDependent(e, "cl_allow_uidtracking", 1, 1);
 	entity unranked_textlabel = makeXonoticHeaderLabel(""); // text will be set by statslist
-	me.gotoRC(me, 4.5, 3.1); // TOP RIGHT
-		me.TDempty(me, 0.25);
-		me.TD(me, 11, 2.5, statslist = makeXonoticStatsList());
+	me.gotoRC(me, 5, C2);
+		me.TD(me, 11.2, W2, statslist = makeXonoticStatsList());
 			statslist.controlledTextLabel = unranked_textlabel;
-			//setDependent(statslist, "cl_allow_uidtracking", 1, 1);
-	me.gotoRC(me, 15.5, 3.1);
-		me.TDempty(me, 0.25);
-		me.TD(me, 1, 2.5, unranked_textlabel);
+	me.gotoRC(me, 16.4, C2);
+		me.TD(me, 1, W2, unranked_textlabel);
 			unranked_textlabel.align = 1;
-			//setDependent(unranked_textlabel, "cl_allow_uidtracking", 1, 1);
-
-	// =================
-	//  COUNTRY SECTION
-	// =================
-	me.gotoRC(me, 17, 3.1); me.setFirstColumn(me, me.currentColumn); // BOTTOM SECTION, TOP POS
-	//me.gotoRC(me, 13.5, 3.1); me.setFirstColumn(me, me.currentColumn); // BOTTOM SECTION, TOP POS
-	//me.gotoRC(me, 0.5, 3.1); me.setFirstColumn(me, me.currentColumn); // TOP SECTION, TOP POS
-		//me.TD(me, 1, 3, e = makeXonoticHeaderLabel(_("Country")));
-
-	me.TR(me);
-		me.TDempty(me, 0.75);
-		me.TD(me, 1, 1.5, e = makeXonoticButton(_("Select language..."), '0 0 0'));
+	me.gotoRC(me, 18.3, C2 + 0.4);
+		me.TD(me, 1.2, W2 - 0.8, e = makeXonoticButton(_("Select language..."), '0 0 0'));
 			e.onClick = language_selector_click;
 			e.onClickEntity = me;
-		/*
-		me.TDempty(me, 0.5);
-		me.TD(me, 4.5, 2, e = makeXonoticLanguageList()); // todo: cl_country: create proper country list
-		*/
 
 	me.gotoRC(me, me.rows - 1, 0);
 		me.TD(me, 1, me.columns, profileApplyButton);
+}
+
+void XonoticProfileTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0.3, 0, 10.1, 3.45);
+	Orbit_drawCard(me, 11.2, 0, 8.4, 3.45);
+	Orbit_drawCard(me, 0.3, 3.75, 19.3, 2.25);
+	Orbit_drawCard(me, 0.3, 6.3, 19.3, me.columns - 6.3);
+	SUPER(XonoticProfileTab).draw(me);
 }

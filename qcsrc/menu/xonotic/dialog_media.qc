@@ -7,12 +7,13 @@
 
 void XonoticMediaDialog_fill(entity me)
 {
+	// Orbit: pestañas y pie del marco (orbit_frame.qc)
 	entity mc = makeXonoticTabController(me.rows - 1);
-	me.TR(me);
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Guide"),        makeXonoticGuideTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Demos"),        makeXonoticDemoBrowserTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Screenshots"),  makeXonoticScreenshotBrowserTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Music Player"), makeXonoticMusicPlayerTab()));
-	me.TR(me);
-		me.TD(me, me.rows - 1, me.columns, mc);
+	me.orbitTabs = mc;
+	Orbit_frameTab(me, mc, _("Guide"),        makeXonoticGuideTab());
+	Orbit_frameTab(me, mc, _("Demos"),        makeXonoticDemoBrowserTab());
+	Orbit_frameTab(me, mc, _("Screenshots"),  makeXonoticScreenshotBrowserTab());
+	Orbit_frameTab(me, mc, _("Music Player"), makeXonoticMusicPlayerTab());
+	me.addItem(me, mc, '0 0 0', '1 1 0', 1);
+	me.orbitBack = Orbit_frameBack(me);
 }

@@ -184,3 +184,11 @@ void XonoticInputSettingsTab_fill(entity me)
 				e.disabled = 1; // the option is never available in this case, just there for show
 		}
 }
+
+void XonoticInputSettingsTab_draw(entity me)
+{
+	// Orbit: una tarjeta detrás de cada columna
+	Orbit_drawCard(me, 0, 0, me.rows, 3);
+	Orbit_drawCard(me, 0, 3.2, me.rows, me.columns - 3.2);
+	SUPER(XonoticInputSettingsTab).draw(me);
+}

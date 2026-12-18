@@ -1,7 +1,10 @@
 #pragma once
 
 #include "dialog.qh"
-CLASS(XonoticMediaDialog, XonoticDialog)
+#include "orbit.qh"
+CLASS(XonoticMediaDialog, XonoticOrbitDialog)
+	// Orbit: marco de pantalla completa (orbit_frame.qc)
+	ATTRIB(XonoticMediaDialog, orbitSection, int, 2);
 	METHOD(XonoticMediaDialog, fill, void(entity));
 	ATTRIB(XonoticMediaDialog, title, string, _("Media"));
 	ATTRIB(XonoticMediaDialog, name, string, "media");

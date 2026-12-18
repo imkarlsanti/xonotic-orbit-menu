@@ -1,14 +1,27 @@
 diff --git a/qcsrc/menu/command/menu_cmd.qc b/qcsrc/menu/command/menu_cmd.qc
-index d2902df..a536cc4 100644
+index d2902df..e3c75d3 100644
 --- a/qcsrc/menu/command/menu_cmd.qc
 +++ b/qcsrc/menu/command/menu_cmd.qc
-@@ -8,6 +8,59 @@
+@@ -8,6 +8,135 @@
  
  #include <common/command/_mod.qh>
  
 +// TEST ONLY (scripts/tests/orbittest.patch): simulates keys and mouse on the
 +// Orbit home screen from the console and prints what is on screen.
 +#include <menu/xonotic/orbit.qh>
++#include <menu/xonotic/dialog_settings.qh>
++#include <menu/xonotic/topictab.qh>
++entity OrbitTest_tab()
++{
++	// pestaña de Ajustes que se ve ahora
++	entity mc = orbit_dialog[3].orbitTabs;
++	entity tab = NULL;
++	if (mc)
++		for (entity e = mc.firstChild; e; e = e.nextSibling)
++			if (e.ModalController_state == 1)
++				tab = e;
++	return tab;
++}
 +void OrbitTest()
 +{
 +	string what = argv(1);
@@ -44,6 +57,69 @@ index d2902df..a536cc4 100644
 +		m_keydown(K_MOUSE1, 0);
 +		m_keyup(K_MOUSE1, 0);
 +	}
++	else if (what == "tab")
++	{
++		// menu_cmd orbittest tab N [D]: pulsa la pestaña N (desde 0) del diálogo de la sección D (por defecto 3, Ajustes)
++		float want = stof(argv(2)), i = 0;
++		entity dlg = orbit_dialog[(argv(3) != "") ? stof(argv(3)) : 3];
++		for (entity e = dlg.firstChild; e; e = e.nextSibling)
++			if (e.orbitKind == ORBIT_TAB)
++			{
++				if (i == want)
++					e.onClick(e, e.onClickEntity);
++				i += 1;
++			}
++	}
++	else if (what == "topic")
++	{
++		// menu_cmd orbittest topic N: elige el tema N de la pestaña actual (Gráficos, Juego)
++		entity tt = OrbitTest_tab();
++		if (tt && tt.topicList)
++			tt.topicList.setSelected(tt.topicList, stof(argv(2)));
++	}
++	else if (what == "settings")
++	{
++		entity s = orbit_dialog[3];
++		entity tab = OrbitTest_tab();
++		entity pg = ((tab && tab.currentItem) ? tab.currentItem : tab);
++		LOG_INFO("TEST: settings state=", ftos(s.ModalController_state), " alpha=", ftos(s.Container_alpha), " home=", ftos(home.Container_alpha));
++		LOG_INFO("TEST: tab=", (tab ? tab.classname : "none"), " page=", (pg ? pg.classname : "none"));
++		if (pg && pg.instanceOfXonoticOrbitPage)
++		{
++			entity f = pg.focusedChild;
++			entity d = pg.orbitDetItem;
++			LOG_INFO("TEST: scroll=", ftos(pg.orbitScroll), "/", ftos(pg.orbitScrollMax), " content=", ftos(pg.orbitContentH));
++			LOG_INFO("TEST: focus=", (f ? strcat(f.classname, ":", f.controlledCvar) : "none"), " detail=", (d ? strcat(d.classname, ":", d.controlledCvar) : "none"));
++			LOG_INFO("TEST: presets=", ftos(pg.orbitPresetAny), " [", strcat(pg.orbitPreset0, "|", pg.orbitPreset1, "|", pg.orbitPreset2), "|", strcat(pg.orbitPreset3, "|", pg.orbitPreset4), "]");
++		}
++		entity deep = s;
++		while (deep.focusedChild)
++			deep = deep.focusedChild;
++		LOG_INFO("TEST: deep=", deep.classname, " ", strcat(deep.orbitTitle, " ", deep.controlledCvar));
++		LOG_INFO("TEST: scale=", ftos(s.orbitScale), " con=", ftos(conwidth), "x", ftos(conheight));
++	}
++	else if (what == "frame")
++	{
++		// menu_cmd orbittest frame D: estado del diálogo de la sección D con el marco de Orbit
++		entity fd = orbit_dialog[stof(argv(2))];
++		entity ft = Orbit_frameTop(fd);
++		entity deep = fd;
++		while (deep.focusedChild)
++			deep = deep.focusedChild;
++		LOG_INFO("TEST: frame ", fd.classname, " state=", ftos(fd.ModalController_state), " alpha=", ftos(fd.Container_alpha), " top=", (ft ? ft.classname : "none"));
++		LOG_INFO("TEST: frame deep=", deep.classname, " ", strcat(deep.orbitTitle, " | ", deep.text, " | ", deep.controlledCvar));
++		LOG_INFO("TEST: frame size=", vtos(fd.size), " scale=", ftos(fd.orbitScale), " origin=", vtos(fd.Container_origin));
++		for (entity e = fd.firstChild; e; e = e.nextSibling)
++			if (e.orbitInBody)
++				LOG_INFO("TEST: body ", e.classname, " o=", vtos(e.Container_origin), " s=", vtos(e.Container_size), " a=", ftos(e.Container_alpha), strcat(" dis=", ftos(e.disabled), " ", e.text));
++	}
++	else if (what == "open")
++	{
++		// menu_cmd orbittest open CLASE: abre ese diálogo como si se pulsara su botón
++		for (entity e = main.firstChild; e; e = e.nextSibling)
++			if (e.classname == argv(2))
++				DialogOpenButton_Click_withCoords(NULL, e, '0 0 0', eX * conwidth + eY * conheight);
++	}
 +	else if (what == "state")
 +	{
 +		string open = "";
@@ -62,7 +138,7 @@ index d2902df..a536cc4 100644
  .void(entity me, int argsbuf) readInputArgs;
  .entity firstChild, nextSibling;
  
-@@ -145,6 +198,12 @@ void GameCommand(string theCommand)
+@@ -145,6 +274,12 @@ void GameCommand(string theCommand)
  		return;
  	}
  
@@ -76,7 +152,6 @@ index d2902df..a536cc4 100644
  	{
  		// unlike menu_cmd directmenu, the menu won't be closed when these menu items will be closed
 diff --git a/qcsrc/menu/menu.qc b/qcsrc/menu/menu.qc
-index afec956..327275d 100644
 --- a/qcsrc/menu/menu.qc
 +++ b/qcsrc/menu/menu.qc
 @@ -26,6 +26,7 @@
@@ -87,7 +162,7 @@ index afec956..327275d 100644
  int menuShiftState;
  float menuPrevTime;
  float menuAlpha;
-@@ -924,7 +925,7 @@ void m_draw(float width, float height)
+@@ -926,7 +927,7 @@
  	{
  		vector rawMousePos = getmousepos();
  		vector newMouse = globalToBox(rawMousePos, draw_shift, draw_scale);

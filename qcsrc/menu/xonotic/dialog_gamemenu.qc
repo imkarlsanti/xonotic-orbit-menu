@@ -41,36 +41,28 @@ void XonoticGameMenuDialog_fill(entity me)
 	registercvar("_menu_gamemenu_dialog_available", "0", 0);
 	cvar_set("_menu_gamemenu_dialog_available", "1");
 
+	// Orbit: arriba la partida, en medio los menús y abajo salir, en dos columnas
 	entity e;
 	me.TR(me);
-		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Main menu"), '0 0 0', "menu_cmd nexposee", 0));
-		// NOTE these buttons use directmenu so that the menu will be hidden when these dialogs are closed
-	me.TR(me);
-		me.TDempty(me, 0.1);
-		me.TD(me, 1, 0.8, e = makeXonoticCommandButton(_("Servers"), '0 0 0', "menu_cmd directmenu servers", 0));
-	me.TR(me);
-		me.TDempty(me, 0.1);
-		me.TD(me, 1, 0.8, e = makeXonoticCommandButton(_("Profile"), '0 0 0', "menu_cmd directmenu profile", 0));
-	me.TR(me);
-		me.TDempty(me, 0.1);
-		me.TD(me, 1, 0.8, e = makeXonoticCommandButton(_("Settings"), '0 0 0', "menu_cmd directmenu settings", 0));
-	me.TR(me);
-		me.TDempty(me, 0.1);
-		me.TD(me, 1, 0.8, e = makeXonoticCommandButton(_("Input"), '0 0 0', "menu_cmd directmenu inputsettings", 0));
-	me.TR(me);
-		me.TDempty(me, 0.1);
-		me.TD(me, 1, 0.8, e = makeXonoticCommandButton(_("Guide"), '0 0 0', "menu_cmd directmenu guide", 0));
-	me.TR(me);
+		me.TD(me, 1.3, 1, e = me.joinButton = makeXonoticCommandButton(_("Join!"), '0 1 0', "join", COMMANDBUTTON_CLOSE));
+		me.TD(me, 1.3, 1, e = makeXonoticCommandButton(_("Spectate"), '0 0 0', "spec", COMMANDBUTTON_CLOSE));
+	me.gotoRC(me, 1.6, 0);
+		me.TD(me, 1, 1, e = makeXonoticButton(_("Back to the match"), '0 0 0'));
+			e.onClick = Dialog_Close;
+			e.onClickEntity = me;
+			e.preferredFocusPriority = 1;
 		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Quick menu"), '0 0 0', "quickmenu", COMMANDBUTTON_CLOSE));
+		// NOTE these buttons use directmenu so that the menu will be hidden when these dialogs are closed
+	me.gotoRC(me, 3, 0);
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Main menu"), '0 0 0', "menu_cmd nexposee", 0));
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Servers"), '0 0 0', "menu_cmd directmenu servers", 0));
 	me.TR(me);
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Settings"), '0 0 0', "menu_cmd directmenu settings", 0));
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Profile"), '0 0 0', "menu_cmd directmenu profile", 0));
 	me.TR(me);
-		me.TD(me, 1, 1, e = me.joinButton = makeXonoticCommandButton(_("Join!"), '0 1 0', "join", COMMANDBUTTON_CLOSE));
-	me.TR(me);
-		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Spectate"), '0 0 0', "spec", COMMANDBUTTON_CLOSE));
-	me.TR(me);
-	me.TR(me);
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Input"), '0 0 0', "menu_cmd directmenu inputsettings", 0));
+		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Guide"), '0 0 0', "menu_cmd directmenu guide", 0));
+	me.gotoRC(me, me.rows - 1, 0);
 		me.TD(me, 1, 1, e = makeXonoticLeaveMatchButton('0 0 0', COMMANDBUTTON_CLOSE));
-	me.TR(me);
-	me.TR(me);
 		me.TD(me, 1, 1, e = makeXonoticCommandButton(_("Quit"), '1 0 0', "menu_showquitdialog", 0));
 }

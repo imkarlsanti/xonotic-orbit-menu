@@ -3,8 +3,9 @@
 int autocvar__termsofservice_accepted;
 const string termsofservice_url = "https://update.xonotic.org/tos.txt";
 
-#include "rootdialog.qh"
-CLASS(XonoticToSDialog, XonoticRootDialog)
+#include "orbit.qh"
+CLASS(XonoticToSDialog, XonoticOrbitRootDialog)
+	ATTRIB(XonoticToSDialog, orbitKicker, string, _("FIRST RUN")); // Orbit: placa compacta
 	METHOD(XonoticToSDialog, shouldShow, bool());
 	METHOD(XonoticToSDialog, fill, void(entity));
 	METHOD(XonoticToSDialog, loadXonoticToS, void(entity));

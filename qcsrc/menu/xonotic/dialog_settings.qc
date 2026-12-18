@@ -11,15 +11,15 @@
 
 void XonoticSettingsDialog_fill(entity me)
 {
+	// Orbit: pestañas y pie del marco (orbit_frame.qc)
 	entity mc = makeXonoticTabController(me.rows - 2.5);
-	me.TR(me);
-		me.TD(me, 1, 6/2, mc.makeTabButton(mc, _("Graphics"),  makeXonoticGraphicsSettingsTab()));
-		me.TD(me, 1, 6/2, mc.makeTabButton(mc, _("Game"),      makeXonoticGameSettingsTab()));
-	me.TR(me);
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Input"),  makeXonoticInputSettingsTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Audio"),  makeXonoticAudioSettingsTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("User"),   makeXonoticUserSettingsTab()));
-		me.TD(me, 1, 6/4, mc.makeTabButton(mc, _("Misc"),   makeXonoticMiscSettingsTab()));
-	me.gotoRC(me, 2.5, 0);
-		me.TD(me, me.rows - 2.5, me.columns, mc);
+	me.orbitTabs = mc;
+	Orbit_frameTab(me, mc, _("Graphics"), makeXonoticGraphicsSettingsTab());
+	Orbit_frameTab(me, mc, _("Game"),     makeXonoticGameSettingsTab());
+	Orbit_frameTab(me, mc, _("Input"),    makeXonoticInputSettingsTab());
+	Orbit_frameTab(me, mc, _("Audio"),    makeXonoticAudioSettingsTab());
+	Orbit_frameTab(me, mc, _("User"),     makeXonoticUserSettingsTab());
+	Orbit_frameTab(me, mc, _("Misc"),     makeXonoticMiscSettingsTab());
+	me.addItem(me, mc, '0 0 0', '1 1 0', 1);
+	me.orbitBack = Orbit_frameBack(me);
 }

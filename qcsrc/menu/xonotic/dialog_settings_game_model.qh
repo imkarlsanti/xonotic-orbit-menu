@@ -1,7 +1,7 @@
 #pragma once
 
-#include "tab.qh"
-CLASS(XonoticGameModelSettingsTab, XonoticTab)
+#include "orbit.qh" // Orbit: XonoticOrbitPage (filas y panel de detalle)
+CLASS(XonoticGameModelSettingsTab, XonoticOrbitPage)
 	METHOD(XonoticGameModelSettingsTab, fill, void(entity));
 	METHOD(XonoticGameModelSettingsTab, showNotify, void(entity));
 	ATTRIB(XonoticGameModelSettingsTab, title, string, _("Models"));
