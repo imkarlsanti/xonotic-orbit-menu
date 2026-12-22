@@ -21,12 +21,20 @@ MAXTIME="${2:-60}"
 
 mkdir -p "$USERDIR/data"
 
+# el menu.dat suelto va en data/ y, con GAME, también en esa carpeta: allí
+# pesa más que el de data/ y que el del .pk3 del mod, y una copia vieja
+# haría que se probara otro menú sin que se note
 MENU_DAT="${MENU_DAT:-$ROOT/build/menu.dat}"
-if [ -f "$MENU_DAT" ] && [ -z "${STOCK_MENU-}" ]; then
-	cp -f "$MENU_DAT" "$USERDIR/data/menu.dat"
-else
-	rm -f "$USERDIR/data/menu.dat"
-fi
+MENU_DIRS=("$USERDIR/data")
+[ -n "${GAME-}" ] && MENU_DIRS+=("$USERDIR/$GAME")
+for d in "${MENU_DIRS[@]}"; do
+	if [ -f "$MENU_DAT" ] && [ -z "${STOCK_MENU-}" ]; then
+		mkdir -p "$d"
+		cp -f "$MENU_DAT" "$d/menu.dat"
+	else
+		rm -f "$d/menu.dat"
+	fi
+done
 
 args=(-basedir "$XON" -userdir "$USERDIR" -condebug
 	+vid_fullscreen 0 +vid_width 1280 +vid_height 720)
