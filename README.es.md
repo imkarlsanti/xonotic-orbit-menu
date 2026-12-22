@@ -40,6 +40,13 @@ Versión 0.3.
 
 Mientras la pantalla de inicio está abierta (fuera de partida), Orbit pide la lista de servidores a los servidores maestros cada 90 segundos, igual que el buscador de servidores. Para quitar el panel y *Jugar ahora*, escribe `menu_orbit_online 0` en la consola; Multijugador vuelve a mostrar *Buscar servidor*.
 
+Ahora también funciona en pantallas que no son 16:9: en 4:3, 5:4 y 16:10 la pantalla de inicio y las ventanas a pantalla completa llenan la altura y se estrechan, en vez de encogerse entre franjas vacías, y en 21:9 quedan centradas. Lo mismo con `vid_pixelheight`.
+
+Arreglos menores:
+- Los títulos respetan el ajuste entre letras de la fuente: ya no queda un hueco entre letras como la L y la T de MULTIJUGADOR.
+- La X para cerrar las ventanas que aún usan el marco clásico queda dentro del marco, no encima de su esquina cortada.
+- El brillo de los botones naranjas se desvanece en vez de terminar en una caja tenue.
+
 ### Novedades de la 0.2
 
 Todas las secciones y ventanas con el estilo Orbit, los ajustes reorganizados, el HUD Orbit y Salir abriéndose sobre la partida en vez de sobre la pantalla de inicio.

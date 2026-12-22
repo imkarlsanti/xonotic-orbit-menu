@@ -16,7 +16,7 @@
 
 float Orbit_screenScale()
 {
-	return min(conheight / ORBIT_H, max(conwidth, realconwidth) / ORBIT_W);
+	return min(conheight / ORBIT_H, max(conwidth, realconwidth) / ORBIT_MINW);
 }
 
 float Orbit_tabWidth(entity b)
@@ -230,9 +230,11 @@ void XonoticOrbitDialog_resizeNotify(entity me, vector relOrigin, vector relSize
 	float k, bx, by, bw, bh;
 	if (me.orbitFullscreen)
 	{
-		k = min(absSize.y / ORBIT_H, absSize.x / ORBIT_W);
+		k = Orbit_fitScale(absSize);
+		float fw = Orbit_fitWidth(absSize, k);
+		me.orbitW = fw;
 		me.orbitScale = k;
-		me.orbitOrigin = eX * (0.5 * (absSize.x - ORBIT_W * k)) + eY * (0.5 * (absSize.y - ORBIT_H * k));
+		me.orbitOrigin = eX * (0.5 * (absSize.x - fw * k)) + eY * (0.5 * (absSize.y - ORBIT_H * k));
 		orbit_pageScale = k;
 		float x = 56;
 		for (entity e = me.firstChild; e; e = e.nextSibling)
@@ -247,10 +249,10 @@ void XonoticOrbitDialog_resizeNotify(entity me, vector relOrigin, vector relSize
 			Orbit_place(me, me.orbitBack, 56, 846, 240, 40);
 		by = (me.orbitTabs ? 226 : 150);
 		bh = 810 - by;
-		bw = ORBIT_W - 112;
+		bw = fw - 112;
 		if (me.orbitBodyW > 0 && me.orbitBodyW < bw)
 			bw = me.orbitBodyW;
-		bx = 0.5 * (ORBIT_W - bw);
+		bx = 0.5 * (fw - bw);
 	}
 	else
 	{
@@ -320,7 +322,7 @@ void XonoticOrbitDialog_orbitDrawHints(entity me)
 {
 	if (!me.orbitTabs)
 		return;
-	float hx = ORBIT_W - 56 - 330;
+	float hx = me.orbitW - 56 - 330;
 	hx = Orbit_drawHint(me, hx, 857, "↑ ↓", _("SELECT"), 0);
 	Orbit_drawHint(me, hx, 857, "← →", _("TABS"), 0);
 }

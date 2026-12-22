@@ -1,4 +1,5 @@
 #include "orbit.qh"
+#include "orbit_kern.qh"
 
 #include "mainwindow.qh"
 #include "leavematchbutton.qh"
@@ -10,6 +11,21 @@
 // para que quepa en la pantalla (se centra si sobra espacio).
 const float ORBIT_W = 1600;
 const float ORBIT_H = 900;
+// En pantallas más estrechas que 16:9 (16:10, 4:3, 5:4) el diseño no se encoge
+// con franjas arriba y abajo: llena la altura y se estrecha hasta ORBIT_MINW
+const float ORBIT_MINW = 1280;
+
+// escala del diseño en un área de tamaño sz
+float Orbit_fitScale(vector sz)
+{
+	return min(sz.y / ORBIT_H, sz.x / ORBIT_MINW);
+}
+
+// ancho del diseño en esa área, entre ORBIT_MINW y ORBIT_W (más ancho, se centra)
+float Orbit_fitWidth(vector sz, float k)
+{
+	return bound(ORBIT_MINW, sz.x / k, ORBIT_W);
+}
 
 // paleta
 const vector ORBIT_C_TEXT    = '0.81 0.90 1';
@@ -443,12 +459,43 @@ string Orbit_onlineNavText(entity home)
 }
 
 // texto con espaciado entre letras; devuelve el ancho dibujado
+// letra sin tilde, para buscar su par en ORBIT_KERN («Ó» se ajusta como «O»)
+string Orbit_kernBase(string c)
+{
+	if (strstrofs("ÁÀÂÄ", c, 0) >= 0) return "A";
+	if (strstrofs("ÉÈÊË", c, 0) >= 0) return "E";
+	if (strstrofs("ÍÌÎÏ", c, 0) >= 0) return "I";
+	if (strstrofs("ÓÒÔÖ", c, 0) >= 0) return "O";
+	if (strstrofs("ÚÙÛÜ", c, 0) >= 0) return "U";
+	if (c == "Ñ") return "N";
+	return c;
+}
+
+// ajuste entre las letras a y b en fracciones del tamaño de la letra; el
+// motor no aplica al menú el de la fuente (tabla en orbit_kern.qh)
+float Orbit_kern(string a, string b)
+{
+	int i = strstrofs(ORBIT_KERN, strcat(" ", Orbit_kernBase(a), Orbit_kernBase(b)), 0);
+	return ((i < 0) ? 0 : stof(substring(ORBIT_KERN, i + 3, 4)) / 1000);
+}
+
+// avance de la letra i: su ancho más el ajuste con la siguiente. Sin él, al
+// dibujar letra a letra con espacio extra, pares como «LT» o «AV» dejan un hueco
+float Orbit_charAdvance(string s, int i, int n, vector fs)
+{
+	string c = substring(s, i, 1);
+	float w = draw_TextWidth(c, false, fs);
+	if (i + 1 < n)
+		w += Orbit_kern(c, substring(s, i + 1, 1)) * fs.x;
+	return w;
+}
+
 float Orbit_spacedWidth(string s, vector fs, float spacing)
 {
 	float w = 0;
 	int n = strlen(s);
 	for (int i = 0; i < n; ++i)
-		w += draw_TextWidth(substring(s, i, 1), false, fs) + spacing;
+		w += Orbit_charAdvance(s, i, n, fs) + spacing;
 	return (n > 0) ? w - spacing : 0;
 }
 
@@ -458,9 +505,8 @@ float Orbit_drawSpaced(vector o, string s, vector fs, vector col, float a, float
 	int n = strlen(s);
 	for (int i = 0; i < n; ++i)
 	{
-		string c = substring(s, i, 1);
-		draw_Text(o, c, fs, col, a, false);
-		o.x += draw_TextWidth(c, false, fs) + spacing;
+		draw_Text(o, substring(s, i, 1), fs, col, a, false);
+		o.x += Orbit_charAdvance(s, i, n, fs) + spacing;
 	}
 	return o.x - x0;
 }
@@ -516,6 +562,18 @@ void Orbit_drawFocusCorners(vector px, vector col, float a)
 	}
 }
 
+// texto que cabe en «room» (coordenadas del elemento): la letra se encoge hasta
+// 3/4 de su tamaño y, si aun así no cabe, el texto se recorta con «...»
+vector orbit_fitFS;
+string Orbit_fitText(string s, vector fs, float room, bool colors)
+{
+	float tw = draw_TextWidth(s, colors, fs);
+	if (tw > room && tw > 0)
+		fs *= max(0.75, room / tw);
+	orbit_fitFS = fs;
+	return draw_TextShortenToWidth(s, room, colors, fs);
+}
+
 void XonoticOrbitButton_draw(entity me)
 {
 	entity home = me.orbitHome;
@@ -564,10 +622,14 @@ void XonoticOrbitButton_draw(entity me)
 				// punto verde que late: hay gente jugando ahora
 				draw_Fill(eX * p.x + eY * (p.y + 4 * px.y), px * 7, ORBIT_C_GOOD, 0.6 + 0.4 * sin(time * 4));
 				p.x += 15 * px.x;
-				draw_Text(p, live, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_GOOD), 1, false);
+				live = Orbit_fitText(live, fs, 1 - p.x - 18 * px.x, false);
+				draw_Text(p, live, orbit_fitFS, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_GOOD), 1, false);
 			}
 			else
-				draw_Text(p, me.orbitSubtitle, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
+			{
+				string ns = Orbit_fitText(me.orbitSubtitle, fs, 1 - p.x - 18 * px.x, false);
+				draw_Text(p, ns, orbit_fitFS, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
+			}
 			break;
 		case ORBIT_SMALL:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "nav", st), 12 / 128, 1);
@@ -592,13 +654,17 @@ void XonoticOrbitButton_draw(entity me)
 			string sub = me.orbitSubtitle;
 			if (me.onClick == Orbit_PlayNow)
 				sub = Orbit_playNowSubtitle(home, 1 - 2 * p.x, fs);
-			draw_Text(p, sub, fs, ORBIT_C_CTA_SUB, 1, false);
+			sub = Orbit_fitText(sub, fs, 1 - 2 * p.x, false);
+			draw_Text(p, sub, orbit_fitFS, ORBIT_C_CTA_SUB, 1, false);
 			break;
 		case ORBIT_ROW:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "row", st), 4 / 128, 1);
-			fs = px * 18;
-			p.x = 28 * px.x; p.y = 0.5 - 0.5 * fs.y;
-			draw_Text(p, me.orbitTitle, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_ROW), 1, false);
+			// en filas estrechas (las tres de Multijugador en 4:3) el texto va más pegado al borde
+			p.x = ((me.size.x / k < 240) ? 16 : 28) * px.x;
+			string rt = Orbit_fitText(me.orbitTitle, px * 18, 1 - p.x - 14 * px.x, false);
+			fs = orbit_fitFS;
+			p.y = 0.5 - 0.5 * fs.y;
+			draw_Text(p, rt, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_ROW), 1, false);
 			break;
 		case ORBIT_TAB:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "tab", st), 4 / 64, 1);
@@ -856,23 +922,37 @@ void Orbit_place(entity me, entity e, float x, float y, float w, float h)
 }
 
 // panel derecho
-const float ORBIT_PX = 680;
+// medidas del inicio: con el ancho de 16:9 la columna de secciones mide 560 y
+// el panel 864; en pantallas más estrechas las dos se estrechan
+float orbit_homeW, orbit_navW, orbit_px, orbit_pw;
+#define ORBIT_PX orbit_px
+#define ORBIT_PW orbit_pw
 const float ORBIT_PY = 160;
-const float ORBIT_PW = 864;
 const float ORBIT_PH = 668;
+
+void Orbit_homeMetrics(float w)
+{
+	orbit_homeW = w;
+	orbit_navW = 560 - (ORBIT_W - w) * 0.5;
+	orbit_px = 64 + orbit_navW + 56;
+	orbit_pw = w - orbit_px - 56;
+}
 
 void XonoticOrbitHome_resizeNotify(entity me, vector relOrigin, vector relSize, vector absOrigin, vector absSize)
 {
 	me.size = absSize;
-	float k = min(absSize.y / ORBIT_H, absSize.x / ORBIT_W);
+	float k = Orbit_fitScale(absSize);
+	float w = Orbit_fitWidth(absSize, k);
+	Orbit_homeMetrics(w);
 	me.orbitScale = k;
-	me.orbitOrigin = eX * (0.5 * (absSize.x - ORBIT_W * k)) + eY * (0.5 * (absSize.y - ORBIT_H * k));
+	me.orbitOrigin = eX * (0.5 * (absSize.x - w * k)) + eY * (0.5 * (absSize.y - ORBIT_H * k));
 
-	Orbit_place(me, me.chip, ORBIT_W - 56 - 340, 30, 340, 68);
+	Orbit_place(me, me.chip, w - 56 - 340, 30, 340, 68);
+	float nw = orbit_navW, sw = 0.5 * (nw - 12);
 	for (int i = 0; i < 4; ++i)
-		Orbit_place(me, orbit_nav[i], 64, 188 + i * 100, 560, 88);
-	Orbit_place(me, orbit_nav[4], 64, 592, 274, 56);
-	Orbit_place(me, orbit_nav[5], 64 + 286, 592, 274, 56);
+		Orbit_place(me, orbit_nav[i], 64, 188 + i * 100, nw, 88);
+	Orbit_place(me, orbit_nav[4], 64, 592, sw, 56);
+	Orbit_place(me, orbit_nav[5], 64 + sw + 12, 592, sw, 56);
 
 	for (int s = 0; s < 3; ++s)
 		Orbit_place(me, Orbit_serverRow(me, s), ORBIT_PX + 48, ORBIT_PY + 364 + s * 58, ORBIT_PW - 96, 52);
@@ -1079,7 +1159,7 @@ void XonoticOrbitHome_draw(entity me)
 	if (me.section != 4)
 	{
 		float ny = (me.section < 4) ? 188 + me.section * 100 + 44 : 620;
-		Orbit_fillPx(me, 624, ny - 1, ORBIT_PX - 624, 2, ORBIT_C_ORANGE, 0.55);
+		Orbit_fillPx(me, 64 + orbit_navW, ny - 1, ORBIT_PX - 64 - orbit_navW, 2, ORBIT_C_ORANGE, 0.55);
 		Orbit_fillPx(me, ORBIT_PX - 6, ny - 4, 6, 8, ORBIT_C_ORANGE, 0.9);
 	}
 
@@ -1173,7 +1253,7 @@ void XonoticOrbitHome_draw(entity me)
 #endif
 	string ver = strcat("XONOTIC ", strtoupper(cvar_string("g_xonoticversion")), "  \xC2\xB7  ", orbit_ver);
 	float vw = Orbit_spacedWidth(ver, fs, 2 * k / me.size.x);
-	p = Orbit_pos(me, ORBIT_W - 56, hy);
+	p = Orbit_pos(me, orbit_homeW - 56, hy);
 	p.x -= vw;
 	Orbit_drawSpaced(p, ver, fs, '0.50 0.65 0.80', 1, 2 * k / me.size.x);
 

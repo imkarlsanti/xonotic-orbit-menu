@@ -159,6 +159,7 @@ CLASS(XonoticOrbitDialog, XonoticDialog)
 	ATTRIB(XonoticOrbitDialog, borderLines, float, 0);
 	ATTRIB(XonoticOrbitDialog, orbitFullscreen, bool, true);
 	ATTRIB(XonoticOrbitDialog, orbitScale, float, 1);
+	ATTRIB(XonoticOrbitDialog, orbitW, float, 1600); // ancho del diseño (pantalla completa)
 	ATTRIB(XonoticOrbitDialog, orbitOrigin, vector, '0 0 0');
 	ATTRIB(XonoticOrbitDialog, orbitSection, int, -1);  // sección del inicio, para la cabecera
 	ATTRIB(XonoticOrbitDialog, orbitHeading, string);   // título; si no, el de la sección

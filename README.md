@@ -40,6 +40,13 @@ Version 0.3.
 
 While the home screen is open (not during a match), Orbit asks the master servers for the server list every 90 seconds, as the server browser does. To turn off the panel and *Play now*, type `menu_orbit_online 0` in the console; Multiplayer then shows *Find a server* again.
 
+Screens that aren't 16:9 now work too: on 4:3, 5:4 and 16:10 the home screen and the full-screen windows fill the height and get narrower instead of shrinking between empty bands, and on 21:9 they stay centered. The same goes for `vid_pixelheight`.
+
+Smaller fixes:
+- Titles keep the font's kerning, so there's no longer a gap between letters like the L and T in MULTIPLAYER.
+- The close X of the windows that still use the classic frame sits inside the frame instead of over its cut corner.
+- The glow around the orange buttons fades out instead of ending in a faint box.
+
 ### New in 0.2
 
 Every section and window in the Orbit style, the reorganized settings, the Orbit HUD, and Quit opening over the match instead of over the home screen.

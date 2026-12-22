@@ -1,0 +1,14 @@
+#pragma once
+
+// Generado por tools/font_kern.py a partir de fonts/xolonium-bold.otf: no editar a mano.
+// Ajuste entre pares de letras (kerning) en milésimas del tamaño de la letra.
+// Cada entrada: un espacio, las dos letras y el valor con signo.
+const string ORBIT_KERN = " AC-10 AG-10 AO-10 AQ-10 AT-120 AU-10 AV-120 AW-90 AY-140 A'-80 BT-10 BV-10 BW-10 BY-20 DA-30"
+	" DT-30 DV-30 DW-20 DX-30 DY-40 FA-90 FJ-30 FT+10 FV+10 F/-70 F.-70 GT-30 GV-30 GW-30 GY-40 JA-10"
+	" KC-10 KG-10 KO-10 KQ-10 LA+20 LC-10 LG-10 LO-10 LQ-10 LT-120 LU-10 LV-120 LW-60 LY-130 L'-50"
+	" OA-10 OT-10 OV-10 OW-10 OX-10 OY-20 PA-70 PJ-10 P/-70 P.-70 QA-10 QT-10 QV-10 QW-10 QX-10 QY-20"
+	" ST-30 SV-30 SW-30 SY-40 TA-120 TC-10 TG-10 TJ-80 TO-10 TQ-10 TT+20 TV+20 TW+10 T/-80 T.-80"
+	" T:-40 T--40 UA-10 VA-120 VC-10 VG-10 VJ-80 VO-10 VQ-10 VT+20 VV+20 VW+10 V/-80 V.-80 V:-40"
+	" V--40 WA-90 WC-10 WG-10 WJ-30 WO-10 WQ-10 WT+10 WV+10 W/-50 W.-50 W:-20 W--20 XC-10 XG-10 XO-10"
+	" XQ-10 YA-140 YC-20 YG-20 YJ-100 YO-20 YQ-20 Y/-90 Y.-90 Y:-50 Y--50 /A-80 /J-40 //-80 .T-80"
+	" .V-80 .W-50 .Y-90 :T-40 :V-40 :W-20 :Y-50 -T-40 -V-40 -W-20 -Y-50 'A-80 'J-40 ";

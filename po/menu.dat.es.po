@@ -33,7 +33,7 @@ msgid "ACTIONS"
 msgstr "ACCIONES"
 
 msgid "All servers"
-msgstr "Todos los servidores"
+msgstr "Ver servidores"
 
 msgid "ALL SETTINGS"
 msgstr "TODOS LOS AJUSTES"
@@ -201,7 +201,7 @@ msgid "ONLINE NOW"
 msgstr "EN LÍNEA AHORA"
 
 msgid "Online servers, your matches and profile"
-msgstr "Servidores en línea, tus partidas y tu perfil"
+msgstr "Servidores en línea, partidas y perfil"
 
 msgid "OPEN"
 msgstr "ABRIR"

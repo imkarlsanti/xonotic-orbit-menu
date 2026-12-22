@@ -87,6 +87,23 @@ def glow_layer(W, H, mask, color, radius):
     return g
 
 
+def edge_fade(W, H, dist):
+    """Máscara que va de 0 en el borde de la imagen a 255 a «dist» píxeles de él:
+    el resplandor se apaga del todo antes del borde en vez de cortarse en seco
+    (si no, alrededor del botón se ve una caja tenue con esquinas rectas)."""
+    def ramp(n):
+        out = []
+        for i in range(n):
+            t = min(1.0, min(i, n - 1 - i) / dist) if dist > 0 else 1.0
+            out.append(int(255 * t * t * (3 - 2 * t)))
+        return out
+    h = Image.new("L", (W, 1))
+    h.putdata(ramp(W))
+    v = Image.new("L", (1, H))
+    v.putdata(ramp(H))
+    return ImageChops.darker(h.resize((W, H), Image.NEAREST), v.resize((W, H), Image.NEAREST))
+
+
 def comp(base, layer):
     return Image.alpha_composite(base, layer)
 
@@ -109,9 +126,20 @@ class Canvas:
         m = poly_mask(self.W, self.H, self.poly(pts))
         self.im = comp(self.im, masked(make_fill(self.W, self.H, spec), m))
 
+    def faded(self, glow, pts):
+        """Resplandor apagado hacia el borde de la imagen, en el margen libre que
+        queda entre la figura (pts) y ese borde."""
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        room = min(min(xs), min(ys), self.w - max(xs), self.h - max(ys))
+        if room <= 0:
+            return glow
+        glow.putalpha(ImageChops.multiply(glow.getchannel("A"), edge_fade(self.W, self.H, room * SS)))
+        return glow
+
     def glow_poly(self, pts, color, radius):
         m = poly_mask(self.W, self.H, self.poly(pts))
-        self.im = comp(self.im, glow_layer(self.W, self.H, m, color, radius * SS))
+        self.im = comp(self.im, self.faded(glow_layer(self.W, self.H, m, color, radius * SS), pts))
 
     def lines(self, segments, color, width, glow=None):
         layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
@@ -119,7 +147,8 @@ class Canvas:
         for seg in segments:
             d.line([(x * SS, y * SS) for x, y in seg], fill=color, width=int(width * SS), joint="curve")
         if glow:
-            self.im = comp(self.im, glow_layer(self.W, self.H, layer.getchannel("A"), glow[0], glow[1] * SS))
+            g = glow_layer(self.W, self.H, layer.getchannel("A"), glow[0], glow[1] * SS)
+            self.im = comp(self.im, self.faded(g, [p for seg in segments for p in seg]))
         self.im = comp(self.im, layer)
 
     def plate(self, box, cuts, outer=None, inner=None, inset=1.0, glow=None):
@@ -398,17 +427,22 @@ def checkbox(state, checked, diamond=False):
 
 
 def closebutton(state):
+    """X de las ventanas con el marco clásico. El juego la pone en el cuadro de la
+    esquina superior derecha, el mismo que ocupa la esquina cortada del marco
+    («border»: en ese cuadro el corte va de (34, 8) a (88, 62)). La placa va a la
+    izquierda del corte y centrada con el título, así no se sale del marco."""
     cv = Canvas(96, 96)
+    box, cuts = (6, 28, 50, 72), (0, 10, 0, 10)
     if state == "n":
-        cv.plate((16, 16, 80, 80), (10, 0, 10, 0), ("solid", (130, 200, 255, 140)), ("solid", (10, 28, 54, 225)), 2)
+        cv.plate(box, cuts, ("solid", (130, 200, 255, 120)), ("solid", (10, 28, 54, 200)), 1.6)
         col = (214, 235, 255, 230)
     elif state == "f":
-        cv.plate((16, 16, 80, 80), (10, 0, 10, 0), EDGE_HOT, FILL_HOT, 2.5)
+        cv.plate(box, cuts, EDGE_HOT, FILL_HOT, 2)
         col = hexc("ff9a3d")
     else:
-        cv.plate((16, 16, 80, 80), (10, 0, 10, 0), EDGE_ORANGE_HOT, FILL_ORANGE_HOT, 2.5)
+        cv.plate(box, cuts, EDGE_ORANGE_HOT, FILL_ORANGE_HOT, 2)
         col = hexc("fff1e0")
-    cv.lines([[(36, 36), (60, 60)], [(60, 36), (36, 60)]], col, 6)
+    cv.lines([[(19, 41), (37, 59)], [(37, 41), (19, 59)]], col, 5)
     return cv.done()
 
 
@@ -442,7 +476,6 @@ def nine_slice_frame(size, pad, cut, inset, band=None, glow=None):
         band_pts = cham(pad + inset, pad + inset, size - pad - inset, q, 0, cut - k, 0, 0)
         cv.fill_poly(band_pts, ("grad", "y", [(0, (40, 90, 160, 95)), (1, (20, 50, 100, 35))]))
         cv.fill_poly(cham(pad + inset, q - 2.5, size - pad - inset, q - 0.5), ("solid", (110, 180, 255, 120)))
-        marker(cv, pad + inset, q - 3.5, q * 0.95, q - 0.5, radius=3)
     return cv.done()
 
 

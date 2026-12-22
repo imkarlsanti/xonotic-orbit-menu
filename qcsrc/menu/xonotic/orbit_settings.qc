@@ -26,7 +26,7 @@ void Orbit_pageEnsureVisible(entity me, entity e);
 
 void XonoticSettingsDialog_orbitDrawHints(entity me)
 {
-	float hx = ORBIT_W - 56 - 300;
+	float hx = me.orbitW - 56 - 300;
 	hx = Orbit_drawHint(me, hx, 857, "↑ ↓", _("SELECT"), 0);
 	Orbit_drawHint(me, hx, 857, "← →", _("CHANGE"), 0);
 }
@@ -267,7 +267,7 @@ void XonoticOrbitPage_resizeNotify(entity me, vector relOrigin, vector relSize, 
 	me.size = absSize;
 	float k = orbit_pageScale;
 	if (k <= 0)
-		k = min(absSize.y / ORBIT_H, absSize.x / ORBIT_W);
+		k = Orbit_fitScale(absSize);
 	me.orbitScale = k;
 	me.orbitOrigin = '0 0 0';
 	float W = absSize.x / k, H = absSize.y / k;
