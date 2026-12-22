@@ -1,8 +1,8 @@
 diff --git a/qcsrc/menu/command/menu_cmd.qc b/qcsrc/menu/command/menu_cmd.qc
-index d2902df..e3c75d3 100644
+index d2902df..4788406 100644
 --- a/qcsrc/menu/command/menu_cmd.qc
 +++ b/qcsrc/menu/command/menu_cmd.qc
-@@ -8,6 +8,135 @@
+@@ -8,6 +8,156 @@
  
  #include <common/command/_mod.qh>
  
@@ -133,12 +133,33 @@ index d2902df..e3c75d3 100644
 +		LOG_INFO("TEST: cta=", home.cta.orbitTitle, " rows=", home.row0.orbitTitle, " | ", home.row1.orbitTitle, " | ", home.row2.orbitTitle);
 +		LOG_INFO("TEST: menu_skin=", cvar_string("menu_skin"), " applied=", cvar_string("menu_orbit_skin_applied"), " active=", ftos(Menu_Active), " hintEsc=", ftos(home.hintEscX0), "-", ftos(home.hintEscX1));
 +	}
++	else if (what == "online")
++	{
++		// lo que sabe el panel «En línea» y lo que haría «Jugar ahora» (sin conectarse a nada)
++		LOG_INFOF("TEST: online section=%d hub=%d settled=%d pending=%d query=%.1f time=%.1f",
++			home.section, home.hubLayout, Orbit_onlineSettled(home), (home.playNowPending != 0), home.onlineQueryTime, time);
++		LOG_INFOF("TEST: online humans=%d servers=%d replies=%d total=%d", home.onlineHumans, home.onlineServers,
++			home.onlineReplies, gethostcachevalue(SLIST_HOSTCACHETOTALCOUNT));
++		LOG_INFOF("TEST: online choice=\"%s\" name=\"%s\" humans=%d ping=%d", Orbit_playNowChoice(home),
++			home.onlineBestName, home.onlineBestHumans, home.onlineBestPing);
++		for (int r = 0; r < 3; ++r)
++		{
++			entity b = ((r == 0) ? home.srv0 : ((r == 1) ? home.srv1 : home.srv2));
++			LOG_INFOF("TEST: online row%d hidden=%d addr=%s name=\"%s\"", r, b.orbitHidden, b.srvAddr, strdecolorize(b.srvName));
++			LOG_INFOF("TEST: online row%d info=\"%s\" players=%d/%d ping=%d alpha=%.2f", r, b.srvInfo, b.srvHumans, b.srvMax, b.srvPing, b.Container_alpha);
++		}
++		entity sl = find(NULL, classname, "XonoticServerList");
++		LOG_INFOF("TEST: online browser sort=%d view=%d items=%d cta=\"%s\" focus=%s", sl.currentSortField,
++			gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT), sl.nItems, home.cta.orbitTitle, (home.focusedChild ? ftos(home.focusedChild.orbitKind) : "none"));
++		LOG_INFOF("TEST: online rows o0=%v s0=%v", home.row0.Container_origin, home.row0.Container_size);
++		LOG_INFOF("TEST: online cta o=%v s=%v srv0 o=%v", home.cta.Container_origin, home.cta.Container_size, home.srv0.Container_origin);
++	}
 +}
 +
  .void(entity me, int argsbuf) readInputArgs;
  .entity firstChild, nextSibling;
  
-@@ -145,6 +274,12 @@ void GameCommand(string theCommand)
+@@ -145,6 +295,12 @@ void GameCommand(string theCommand)
  		return;
  	}
  
@@ -152,6 +173,7 @@ index d2902df..e3c75d3 100644
  	{
  		// unlike menu_cmd directmenu, the menu won't be closed when these menu items will be closed
 diff --git a/qcsrc/menu/menu.qc b/qcsrc/menu/menu.qc
+index e2bb41b..eeba2e1 100644
 --- a/qcsrc/menu/menu.qc
 +++ b/qcsrc/menu/menu.qc
 @@ -26,6 +26,7 @@
@@ -162,7 +184,7 @@ diff --git a/qcsrc/menu/menu.qc b/qcsrc/menu/menu.qc
  int menuShiftState;
  float menuPrevTime;
  float menuAlpha;
-@@ -926,7 +927,7 @@
+@@ -929,7 +930,7 @@ void m_draw(float width, float height)
  	{
  		vector rawMousePos = getmousepos();
  		vector newMouse = globalToBox(rawMousePos, draw_shift, draw_scale);

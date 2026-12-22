@@ -8,11 +8,12 @@
 
 Orbit cambia el menú principal con zoom de [Xonotic](https://xonotic.org) por una pantalla de inicio: las secciones van a la izquierda y un panel a la derecha muestra lo que puedes hacer en cada una. Las secciones y ventanas del menú y el HUD de la partida comparten un mismo estilo, que mantiene el del juego (el planeta, el logo del fénix, la fuente Xolonium, el brillo azul con detalles naranjas). Se instala como un solo archivo `.pk3` y no modifica ningún archivo del juego.
 
-Versión 0.2.
+Versión 0.3.
 
 ## Qué cambia
 
 - **Pantalla de inicio** con seis secciones: Un jugador, Multijugador, Multimedia, Ajustes, Créditos y Salir. Cada una trae una descripción corta y sus acciones principales, como Acción inmediata, Buscar servidor, Demos o Gráficos.
+- **Jugar ahora.** En Multijugador, un botón te mete al servidor con más gente cerca de ti. Si nadie está jugando en línea, empieza una partida contra bots. Debajo, el panel *En línea ahora* muestra cuánta gente está jugando y los tres servidores con más gente, listos para entrar, y la opción Multijugador muestra cuántos jugadores hay. Los bots no cuentan como jugadores, y cada servidor cuenta una sola vez aunque aparezca dos veces en la lista (IPv4 e IPv6).
 - **Sin zoom.** Las secciones se abren a pantalla completa con un fundido corto, todas con el mismo marco, pestañas y barra inferior.
 - **Ajustes reorganizados.** En Gráficos, Juego, Audio y Misc, cada ajuste tiene su fila, agrupada por tema. Un panel de detalles explica el ajuste elegido y muestra su valor actual y el de fábrica, si se aplica al instante o al pulsar Aplicar y, en gráficos, qué valor pone cada preajuste de calidad.
 - **Ventanas pequeñas** (información del servidor, mutadores, información del mapa, asignar tecla, confirmaciones, el menú de partida, elegir equipo, bienvenida) con un panel compacto y un botón *ESC Cerrar*.
@@ -23,6 +24,7 @@ Versión 0.2.
 - **Arreglos del juego original:**
   - La música del menú ya no suena encima de la de la partida después de `menu_restart` ([#2910](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/2910)).
   - La lista de servidores mantiene el servidor seleccionado al cambiar los filtros ([#3041](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3041)).
+  - En la lista de servidores, el primero ya no brilla como uno con jugadores antes de que elijas alguno ([#3045](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3045)).
   - 74 imágenes del HUD Luma original no cargan, porque el archivo de datos del juego las guarda como enlaces (por ejemplo, los íconos de bandera en Captura la bandera). El HUD Orbit trae las imágenes de verdad.
 - Los textos nuevos están en español e inglés.
 
@@ -31,6 +33,12 @@ Versión 0.2.
 | ![Los ajustes con el panel de detalles](docs/img/settings-es.jpg) | ![La ventana de mutadores sobre Crear partida](docs/img/create-es.jpg) |
 | **HUD** | **Salir en partida** |
 | ![El HUD Orbit en una partida](docs/img/hud-es.jpg) | ![La ventana Salir sobre una partida](docs/img/ingame-es.jpg) |
+
+### Novedades de la 0.3
+
+*Jugar ahora* y el panel *En línea ahora* en Multijugador, y el arreglo de [#3045](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3045).
+
+Mientras la pantalla de inicio está abierta (fuera de partida), Orbit pide la lista de servidores a los servidores maestros cada 90 segundos, igual que el buscador de servidores. Para quitar el panel y *Jugar ahora*, escribe `menu_orbit_online 0` en la consola; Multijugador vuelve a mostrar *Buscar servidor*.
 
 ### Novedades de la 0.2
 
@@ -89,7 +97,6 @@ Borra el `zzz-orbit-menu-*.pk3` anterior antes de copiar el nuevo. El juego carg
 ## Lo que falta
 
 - El editor del HUD y el visor de capturas conservan su diseño original, con la skin nueva.
-- La pantalla de inicio todavía no muestra servidores en vivo ni tiene partida rápida.
 - En idiomas que no sean español o inglés, los textos nuevos salen en inglés.
 
 ## Compilarlo

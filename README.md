@@ -8,11 +8,12 @@
 
 Orbit replaces the zooming main menu of [Xonotic](https://xonotic.org) with a home screen: the sections are listed on the left, and a panel on the right shows what you can do in each one. The menu's sections and windows and the in-game HUD share one style, which keeps the game's look (the planet, the phoenix logo, the Xolonium font, blue glow with orange accents). It installs as a single `.pk3` file and doesn't change any of the game's files.
 
-Version 0.2.
+Version 0.3.
 
 ## What it changes
 
 - **Home screen** with six sections: Singleplayer, Multiplayer, Media, Settings, Credits and Quit. Each one has a short description and its main actions, such as Instant action, Find a server, Demos or Graphics settings.
+- **Play now.** In Multiplayer, one button joins the busiest server near you. When nobody is playing online, it starts a match against bots instead. Below it, the *Online now* panel shows how many people are playing and the three busiest servers, ready to join, and the Multiplayer entry shows the player count. Bots don't count as players, and each server counts once even if it is listed twice (IPv4 and IPv6).
 - **No zoom.** Sections open full screen with a short fade, all with the same frame, tabs and bottom bar.
 - **Reorganized settings.** In Graphics, Game, Audio and Misc each setting has its own row, grouped by topic. A details panel explains the selected setting and shows its current and default values, whether it applies at once or when you press Apply, and, for graphics, what each quality preset sets it to.
 - **Small windows** (server info, mutators, map info, key binding, confirmations, the match menu, team selection, welcome) use a compact panel with an *ESC Close* button.
@@ -23,6 +24,7 @@ Version 0.2.
 - **Fixes for the stock game:**
   - The menu music no longer plays over the match music after `menu_restart` ([#2910](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/2910)).
   - The server list keeps the selected server when you change the filters ([#3041](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3041)).
+  - In the server list, the first server no longer looks as bright as a server with players before you pick one ([#3045](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3045)).
   - 74 images of the stock Luma HUD don't load, because the game's data file stores them as links (for example, the flag icons in Capture the Flag). The Orbit HUD includes the real images.
 - The new texts are in English and Spanish.
 
@@ -31,6 +33,12 @@ Version 0.2.
 | ![Settings with the details panel](docs/img/settings-en.jpg) | ![The mutators window over Create a match](docs/img/create-en.jpg) |
 | **HUD** | **Quit during a match** |
 | ![The Orbit HUD in a match](docs/img/hud-en.jpg) | ![The quit window over a match](docs/img/ingame-en.jpg) |
+
+### New in 0.3
+
+*Play now* and the *Online now* panel in Multiplayer, and the fix for [#3045](https://gitlab.com/xonotic/xonotic-data.pk3dir/-/issues/3045).
+
+While the home screen is open (not during a match), Orbit asks the master servers for the server list every 90 seconds, as the server browser does. To turn off the panel and *Play now*, type `menu_orbit_online 0` in the console; Multiplayer then shows *Find a server* again.
 
 ### New in 0.2
 
@@ -89,7 +97,6 @@ Delete the old `zzz-orbit-menu-*.pk3` before copying the new one. The game loads
 ## Not done yet
 
 - The HUD editor and the screenshot viewer keep the stock layout, with the new skin.
-- No live server info or quick play on the home screen yet.
 - Languages other than English and Spanish show the new texts in English.
 
 ## Building

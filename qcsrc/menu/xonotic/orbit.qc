@@ -2,6 +2,8 @@
 
 #include "mainwindow.qh"
 #include "leavematchbutton.qh"
+#include "serverlist.qh"
+#include "util.qh"
 #include "../item/modalcontroller.qh"
 
 // La composición se diseña sobre 1600x900 «píxeles de diseño» y se escala
@@ -25,12 +27,15 @@ const vector ORBIT_C_ROW     = '0.84 0.92 1';
 const vector ORBIT_C_LINE    = '0.47 0.75 1';
 const vector ORBIT_C_BRACKET = '0.35 0.72 1';
 const vector ORBIT_C_NAME    = '1 0.82 0.54';
+const vector ORBIT_C_GOOD    = '0.45 0.92 0.55'; // ping bueno, «en línea»
+const vector ORBIT_C_FAIR    = '1 0.85 0.40';    // ping regular
 
 // acciones de los botones del panel
 const int ORBIT_ACT_NONE = 0;
 const int ORBIT_ACT_OPEN = 1;
 const int ORBIT_ACT_INSTANT = 2;
 const int ORBIT_ACT_CMD = 3;
+const int ORBIT_ACT_PLAYNOW = 4;
 
 void InstantAction_LoadMap(entity btn, entity dummy);
 
@@ -106,6 +111,335 @@ void Orbit_RunCommand(entity btn, entity unused)
 void Orbit_InstantAction(entity btn, entity unused)
 {
 	InstantAction_LoadMap(btn, NULL);
+}
+
+// ---------------------------------------------------------------- en línea
+// Multijugador muestra cuánta gente juega ahora y los servidores con más
+// jugadores; «Jugar ahora» entra al mejor de ellos o, si no hay nadie, empieza
+// una partida contra bots. Los datos salen de la lista de servidores del motor
+// (la misma del buscador): se pide al abrir el menú y cada minuto y medio
+// mientras se ve la pantalla de inicio, y se repasa con filtros propios que
+// después se devuelven a los del buscador. Se apaga con «menu_orbit_online 0».
+
+const float ORBIT_ONLINE_REQUERY = 90; // segundos entre una petición de la lista y la siguiente
+const float ORBIT_ONLINE_SETTLE = 7;   // segundos hasta que han respondido casi todos los servidores
+
+entity orbit_slist;     // el buscador de servidores (XonoticServerList)
+bool orbit_srvJoinable; // lo deja Orbit_serverMode: el servidor acepta jugadores nuevos
+
+bool Orbit_inMatch()
+{
+	return boolean(gamestatus & (GAME_ISSERVER | GAME_CONNECTED));
+}
+
+bool Orbit_onlineOn()
+{
+	return cvar("menu_orbit_online") != 0;
+}
+
+// el panel de Multijugador con «Jugar ahora» (fuera de partida)
+bool Orbit_hubWanted(entity me)
+{
+	return me.section == 1 && !Orbit_inMatch() && Orbit_onlineOn();
+}
+
+bool Orbit_onlineSettled(entity me)
+{
+	return me.onlineQueryTime >= 0 && time >= me.onlineQueryTime + ORBIT_ONLINE_SETTLE;
+}
+
+// modo de juego del servidor i de la lista ("ctf", "dm"...), según su qcstatus;
+// deja en orbit_srvJoinable si acepta jugadores nuevos (lo mismo que mira el buscador)
+string Orbit_serverMode(int i)
+{
+	int m = tokenizebyseparator(gethostcachestring(SLIST_FIELD_QCSTATUS, i), ":");
+	orbit_srvJoinable = true;
+	if (m < 2)
+		return "";
+	string mode = argv(0);
+	for (int j = 2; j < m; ++j)
+	{
+		string a = argv(j);
+		if (a == "")
+			break;
+		if (substring(a, 0, 1) == "S" && stof(substring(a, 1, -1)) == 0)
+			orbit_srvJoinable = false; // solo se puede entrar como espectador
+	}
+	return mode;
+}
+
+// pesa más la gente que el ping, pero un servidor lejano tiene que estar más lleno para ganar
+float Orbit_serverScore(float humans, float ping)
+{
+	return humans - max(0, ping - 100) / 25 - max(0, ping - 180) / 10 - ping / 10000;
+}
+
+entity Orbit_serverRow(entity me, int i)
+{
+	switch (i)
+	{
+		case 0: return me.srv0;
+		case 1: return me.srv1;
+	}
+	return me.srv2;
+}
+
+// copia los datos del servidor i de la lista en la fila b (i < 0: fila vacía)
+void Orbit_setServerRow(entity b, int i)
+{
+	if (i < 0)
+	{
+		strfree(b.srvAddr);
+		return;
+	}
+	string mode = strtoupper(Orbit_serverMode(i));
+	string map = gethostcachestring(SLIST_FIELD_MAP, i);
+	strcpy(b.srvAddr, gethostcachestring(SLIST_FIELD_CNAME, i));
+	strcpy(b.srvName, gethostcachestring(SLIST_FIELD_NAME, i));
+	strcpy(b.srvInfo, ((mode != "") ? strcat(mode, "  \xC2\xB7  ", map) : map));
+	b.srvHumans = gethostcachenumber(SLIST_FIELD_NUMHUMANS, i);
+	b.srvMax = gethostcachenumber(SLIST_FIELD_MAXPLAYERS, i);
+	b.srvPing = gethostcachenumber(SLIST_FIELD_PING, i);
+}
+
+// solo se ven (y se pueden elegir) las filas que tienen servidor
+void Orbit_showServerRows(entity me)
+{
+	for (int i = 0; i < 3; ++i)
+	{
+		entity b = Orbit_serverRow(me, i);
+		b.orbitHidden = !(me.hubLayout && b.srvAddr != "");
+		b.disabled = b.orbitHidden;
+		b.focusable = !b.orbitHidden;
+		if (b.orbitHidden && me.focusedChild == b)
+			me.setFocus(me, (me.hubLayout ? me.cta : NULL));
+	}
+}
+
+void Orbit_onlineQuery(entity me)
+{
+	me.onlineQueryTime = time;
+	if (orbit_slist && orbit_slist.currentSortField != -1)
+	{
+		// el buscador pide la lista con sus filtros y así no la vuelve a pedir enseguida
+		orbit_slist.nextRefreshTime = time + 10;
+		orbit_slist.refreshServerList(orbit_slist, REFRESHSERVERLIST_ASK);
+	}
+	else
+		refreshhostcache(false); // el buscador aún no se ha abierto (al abrirlo pide la suya)
+}
+
+// clave de un servidor, para reconocerlo aunque se anuncie con dos direcciones (IPv4 e IPv6);
+// no usa el mapa, porque al cambiarlo una dirección puede contestar con el nuevo y la otra con el viejo
+string Orbit_serverKey(int i)
+{
+	string a = gethostcachestring(SLIST_FIELD_CNAME, i);
+	int colon = -1;
+	for (int o = strstrofs(a, ":", 0); o >= 0; o = strstrofs(a, ":", o + 1))
+		colon = o;
+	return strcat(strdecolorize(gethostcachestring(SLIST_FIELD_NAME, i)), "\x01",
+		substring(a, colon + 1, -1), "\x01", ftos(gethostcachenumber(SLIST_FIELD_MAXPLAYERS, i)));
+}
+
+// el servidor con más gente (pesando el ping) en el que se puede jugar, sin contar
+// los de las claves skipA y skipB; matchOnly: solo modos de partida normales
+int Orbit_pickServer(float maxping, bool matchOnly, string skipA, string skipB)
+{
+	int count = gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT);
+	int best = -1;
+	float bestScore = 0;
+	for (int i = 0; i < count; ++i)
+	{
+		int h = gethostcachenumber(SLIST_FIELD_NUMHUMANS, i);
+		float ping = gethostcachenumber(SLIST_FIELD_PING, i);
+		if (h <= 0 || gethostcachenumber(SLIST_FIELD_FREESLOTS, i) <= 0 || ping <= 0 || ping > maxping)
+			continue;
+		float sc = Orbit_serverScore(h, ping);
+		if (best >= 0 && sc <= bestScore)
+			continue;
+		string mode = Orbit_serverMode(i);
+		if (!orbit_srvJoinable)
+			continue;
+		// «Jugar ahora» busca una partida, no una carrera contra el reloj ni un cooperativo
+		if (matchOnly && (mode == "cts" || mode == "race" || mode == "coop"))
+			continue;
+		if (skipA != "")
+		{
+			string key = Orbit_serverKey(i);
+			if (key == skipA || key == skipB)
+				continue;
+		}
+		best = i;
+		bestScore = sc;
+	}
+	return best;
+}
+
+// repasa las respuestas: total de jugadores, los tres mejores servidores y el de «Jugar ahora»
+void Orbit_onlineScan(entity me)
+{
+	me.onlineScanTime = time;
+
+	// vista propia de la lista: todos los servidores menos los vetados, los más llenos primero
+	resethostcachemasks();
+	int m = SLIST_MASK_AND - 1;
+	int n = tokenizebyseparator(_Nex_ExtResponseSystem_BannedServers, " ");
+	for (int i = 0; i < n; ++i)
+		if (argv(i) != "")
+			sethostcachemaskstring(++m, SLIST_FIELD_CNAME, argv(i), SLIST_TEST_NOTSTARTSWITH);
+	sethostcachesort(SLIST_FIELD_NUMHUMANS, SLSF_DESCENDING);
+	resorthostcache();
+
+	// jugadores en total, contando una sola vez cada servidor
+	int count = gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT);
+	int humans = 0, servers = 0;
+	string seen = "\x02";
+	for (int i = 0; i < count; ++i)
+	{
+		int h = gethostcachenumber(SLIST_FIELD_NUMHUMANS, i);
+		if (h <= 0)
+			continue;
+		string key = strcat(Orbit_serverKey(i), "\x02");
+		if (strstrofs(seen, strcat("\x02", key), 0) >= 0)
+			continue;
+		seen = strcat(seen, key);
+		humans += h;
+		++servers;
+	}
+	me.onlineHumans = humans;
+	me.onlineServers = servers;
+	me.onlineReplies = count;
+
+	float maxping = ((autocvar_menu_slist_maxping > 0) ? autocvar_menu_slist_maxping : 300);
+	int best = Orbit_pickServer(maxping, true, "", "");
+	if (best >= 0)
+	{
+		strcpy(me.onlineBest, gethostcachestring(SLIST_FIELD_CNAME, best));
+		strcpy(me.onlineBestName, strdecolorize(gethostcachestring(SLIST_FIELD_NAME, best)));
+		me.onlineBestHumans = gethostcachenumber(SLIST_FIELD_NUMHUMANS, best);
+		me.onlineBestPing = gethostcachenumber(SLIST_FIELD_PING, best);
+	}
+	else
+	{
+		strfree(me.onlineBest);
+		strfree(me.onlineBestName);
+	}
+
+	// las filas no cambian mientras el jugador tiene una seleccionada
+	entity f = me.focusedChild;
+	if (!(f && f.orbitKind == ORBIT_SERVER))
+	{
+		int top0 = Orbit_pickServer(maxping, false, "", "");
+		string k0 = ((top0 >= 0) ? Orbit_serverKey(top0) : "");
+		int top1 = ((top0 >= 0) ? Orbit_pickServer(maxping, false, k0, k0) : -1);
+		string k1 = ((top1 >= 0) ? Orbit_serverKey(top1) : "");
+		int top2 = ((top1 >= 0) ? Orbit_pickServer(maxping, false, k0, k1) : -1);
+		Orbit_setServerRow(me.srv0, top0);
+		Orbit_setServerRow(me.srv1, top1);
+		Orbit_setServerRow(me.srv2, top2);
+	}
+	Orbit_showServerRows(me);
+
+	// el buscador recupera sus filtros y su orden
+	if (orbit_slist && orbit_slist.currentSortField != -1)
+		orbit_slist.refreshServerList(orbit_slist, REFRESHSERVERLIST_REFILTER);
+}
+
+void Orbit_joinServer(string addr)
+{
+	// las pruebas automáticas (scripts/run-game.sh) nunca entran a servidores de verdad
+	if (cvar("menu_orbit_dryrun"))
+	{
+		LOG_INFOF("Orbit: prueba, no me conecto a %s", addr);
+		return;
+	}
+	localcmd(sprintf("connect %s\n", addr));
+}
+
+// lo que hará «Jugar ahora»: la dirección del servidor, o "" para jugar contra bots
+string Orbit_playNowChoice(entity me)
+{
+	return me.onlineBest;
+}
+
+void Orbit_playNowGo(entity me)
+{
+	me.playNowPending = 0;
+	string addr = Orbit_playNowChoice(me);
+	if (addr != "")
+		Orbit_joinServer(addr);
+	else
+		InstantAction_LoadMap(me.cta, NULL); // nadie con quien jugar: una partida contra bots
+}
+
+void Orbit_PlayNow(entity btn, entity unused)
+{
+	entity me = btn.orbitHome;
+	if (me.playNowPending)
+	{
+		me.playNowPending = 0; // otro clic cancela la búsqueda
+		return;
+	}
+	if (me.onlineQueryTime < 0 || time > me.onlineQueryTime + ORBIT_ONLINE_REQUERY)
+		Orbit_onlineQuery(me);
+	if (Orbit_onlineSettled(me))
+		Orbit_playNowGo(me);
+	else
+		me.playNowPending = me.onlineQueryTime + ORBIT_ONLINE_SETTLE; // decide cuando hayan respondido
+}
+
+void Orbit_JoinRow(entity btn, entity unused)
+{
+	if (btn.srvAddr != "")
+		Orbit_joinServer(btn.srvAddr);
+}
+
+// cada cuadro de la pantalla de inicio: pide la lista, repasa las respuestas y resuelve «Jugar ahora»
+void Orbit_onlineFrame(entity me)
+{
+	bool active = (me.ModalController_state == 1);
+	if (me.playNowPending && (!active || !me.hubLayout))
+		me.playNowPending = 0; // el jugador se fue a otra parte
+	if (!active || Orbit_inMatch() || !Orbit_onlineOn())
+		return;
+	if (me.onlineQueryTime < 0 || time > me.onlineQueryTime + ORBIT_ONLINE_REQUERY)
+		Orbit_onlineQuery(me);
+	// mientras llegan respuestas se repasa cada segundo; después, cada pocos
+	float every = ((time < me.onlineQueryTime + ORBIT_ONLINE_SETTLE + 8) ? 1 : 4);
+	if (me.onlineScanTime < 0 || time >= me.onlineScanTime + every)
+		Orbit_onlineScan(me);
+	if (me.playNowPending && time >= me.playNowPending)
+	{
+		Orbit_onlineScan(me);
+		Orbit_playNowGo(me);
+	}
+}
+
+// subtítulo de «Jugar ahora»: a qué partida entraría
+string Orbit_playNowSubtitle(entity me, float maxw, vector fs)
+{
+	if (me.playNowPending)
+		return strcat(_("Finding a match"), substring("...", 0, 1 + floor(time * 3) % 3));
+	if (me.onlineBest != "")
+	{
+		string pre = ((me.onlineBestHumans == 1) ? _("1 player on") : sprintf(_("%d players on"), me.onlineBestHumans));
+		string post = sprintf("  \xC2\xB7  %d ms", me.onlineBestPing);
+		float room = maxw - draw_TextWidth(strcat(pre, " ", post), false, fs);
+		return strcat(pre, " ", draw_TextShortenToWidth(me.onlineBestName, room, false, fs), post);
+	}
+	if (Orbit_onlineSettled(me))
+		return _("Nobody is playing online right now: a match against bots");
+	return _("Finds the busiest match near you");
+}
+
+// subtítulo de la sección Multijugador: cuánta gente juega ahora
+string Orbit_onlineNavText(entity home)
+{
+	if (Orbit_inMatch() || !Orbit_onlineOn() || home.onlineHumans <= 0)
+		return "";
+	if (home.onlineHumans == 1)
+		return _("1 player online now");
+	return sprintf(_("%d players online now"), home.onlineHumans);
 }
 
 // texto con espaciado entre letras; devuelve el ancho dibujado
@@ -224,7 +558,16 @@ void XonoticOrbitButton_draw(entity me)
 			draw_endBoldFont();
 			fs = px * 15;
 			p.y = 52 * px.y;
-			draw_Text(p, me.orbitSubtitle, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
+			string live = ((me.orbitIndex == 1) ? Orbit_onlineNavText(home) : "");
+			if (live != "")
+			{
+				// punto verde que late: hay gente jugando ahora
+				draw_Fill(eX * p.x + eY * (p.y + 4 * px.y), px * 7, ORBIT_C_GOOD, 0.6 + 0.4 * sin(time * 4));
+				p.x += 15 * px.x;
+				draw_Text(p, live, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_GOOD), 1, false);
+			}
+			else
+				draw_Text(p, me.orbitSubtitle, fs, ((hot || isPressed) ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
 			break;
 		case ORBIT_SMALL:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "nav", st), 12 / 128, 1);
@@ -246,7 +589,10 @@ void XonoticOrbitButton_draw(entity me)
 			draw_endBoldFont();
 			fs = px * 16;
 			p.y = 62 * px.y;
-			draw_Text(p, me.orbitSubtitle, fs, ORBIT_C_CTA_SUB, 1, false);
+			string sub = me.orbitSubtitle;
+			if (me.onClick == Orbit_PlayNow)
+				sub = Orbit_playNowSubtitle(home, 1 - 2 * p.x, fs);
+			draw_Text(p, sub, fs, ORBIT_C_CTA_SUB, 1, false);
 			break;
 		case ORBIT_ROW:
 			Orbit_drawPlate(me, strcat(ORBIT_GFX, "row", st), 4 / 128, 1);
@@ -266,6 +612,45 @@ void XonoticOrbitButton_draw(entity me)
 			Orbit_drawSpaced(p, tt, fs, ((hot || isPressed) ? '1 1 1' : ORBIT_C_TEXT), 1, 2 * px.x);
 			draw_endBoldFont();
 			break;
+		case ORBIT_SERVER:
+		{
+			Orbit_drawPlate(me, strcat(ORBIT_GFX, "row", st), 4 / 128, 1);
+			bool lit = (hot || isPressed);
+			// ping a la derecha, con color según lo bueno que es
+			fs = px * 15;
+			string ps = sprintf("%d ms", me.srvPing);
+			vector pc = ((me.srvPing <= 80) ? ORBIT_C_GOOD : ((me.srvPing <= 150) ? ORBIT_C_FAIR : ORBIT_C_ORANGE));
+			p.x = 1 - 24 * px.x - draw_TextWidth(ps, false, fs);
+			p.y = 0.5 - 0.5 * fs.y;
+			draw_Text(p, ps, fs, pc, 1, false);
+			// jugadores: «12» grande y «/16» pequeño, alineados a la derecha
+			float rx = 1 - 112 * px.x;
+			vector fm = px * 14;
+			string ms = sprintf("/%d", me.srvMax);
+			float mw = draw_TextWidth(ms, false, fm);
+			draw_beginBoldFont();
+			fs = px * 21;
+			string hs = ftos(me.srvHumans);
+			float hw = draw_TextWidth(hs, false, fs);
+			p.x = rx - mw - hw;
+			p.y = 0.5 - 0.5 * fs.y;
+			draw_Text(p, hs, fs, (lit ? '1 1 1' : ORBIT_C_TEXT), 1, false);
+			draw_endBoldFont();
+			p.x = rx - mw;
+			p.y = 0.5 - 0.5 * fs.y + 0.62 * (fs.y - fm.y);
+			draw_Text(p, ms, fm, ORBIT_C_SUB, 1, false);
+			// nombre del servidor y, debajo, modo y mapa
+			float nx = 24 * px.x;
+			float nw = rx - mw - hw - 28 * px.x - nx;
+			fs = px * 17;
+			p.x = nx;
+			p.y = 8 * px.y;
+			draw_Text(p, draw_TextShortenToWidth(me.srvName, nw, true, fs), fs, (lit ? '1 1 1' : ORBIT_C_ROW), 1, true);
+			fs = px * 13;
+			p.y = 31 * px.y;
+			draw_Text(p, draw_TextShortenToWidth(me.srvInfo, nw, false, fs), fs, (lit ? ORBIT_C_SUB_F : ORBIT_C_SUB), 1, false);
+			break;
+		}
 		case ORBIT_KEY:
 		{
 			bool lit = (hot || isPressed);
@@ -325,6 +710,7 @@ void Orbit_setAction(entity home, entity b, string title, string sub, int act, e
 		case ORBIT_ACT_OPEN: b.onClick = Orbit_OpenTarget; break;
 		case ORBIT_ACT_INSTANT: b.onClick = Orbit_InstantAction; break;
 		case ORBIT_ACT_CMD: b.onClick = Orbit_RunCommand; break;
+		case ORBIT_ACT_PLAYNOW: b.onClick = Orbit_PlayNow; break;
 		default: b.onClick = func_null; break;
 	}
 	b.orbitHidden = (act == ORBIT_ACT_NONE || (act == ORBIT_ACT_OPEN && !target));
@@ -349,8 +735,10 @@ string Orbit_sectionKicker(int s)
 	}
 }
 
-string Orbit_sectionDescription(int s)
+string Orbit_sectionDescription(int s, bool hub)
 {
+	if (hub)
+		return _("Jump into the busiest match near you, or pick a server.");
 	switch (s)
 	{
 		case 0: return _("Warm up against bots in a random match, play through the campaign or set up your own game with any map and rules.");
@@ -369,6 +757,7 @@ void XonoticOrbitHome_selectSection(entity me, int s)
 {
 	me.section = s;
 	me.sectionTime = time;
+	bool hub = Orbit_hubWanted(me);
 	switch (s)
 	{
 		case 0:
@@ -378,6 +767,15 @@ void XonoticOrbitHome_selectSection(entity me, int s)
 			Orbit_setAction(me, me.row2, _("Game guide"), "", ORBIT_ACT_OPEN, orbit_t_guide, "");
 			break;
 		case 1:
+			if (hub)
+			{
+				// «Jugar ahora», los servidores con más gente y, abajo, el resto
+				Orbit_setAction(me, me.cta, _("PLAY NOW"), "", ORBIT_ACT_PLAYNOW, NULL, "");
+				Orbit_setAction(me, me.row0, _("All servers"), "", ORBIT_ACT_OPEN, orbit_t_servers, "");
+				Orbit_setAction(me, me.row1, _("Create a match"), "", ORBIT_ACT_OPEN, orbit_t_create, "");
+				Orbit_setAction(me, me.row2, _("Player profile"), "", ORBIT_ACT_OPEN, orbit_t_profile, "");
+				break;
+			}
 			Orbit_setAction(me, me.cta, _("FIND A SERVER"), _("Browse online servers and join a match"), ORBIT_ACT_OPEN, orbit_t_servers, "");
 			Orbit_setAction(me, me.row0, _("Create a match"), "", ORBIT_ACT_OPEN, orbit_t_create, "");
 			Orbit_setAction(me, me.row1, _("Player profile"), "", ORBIT_ACT_OPEN, orbit_t_profile, "");
@@ -418,6 +816,17 @@ void XonoticOrbitHome_selectSection(entity me, int s)
 			Orbit_setAction(me, me.row2, "", "", ORBIT_ACT_NONE, NULL, "");
 			break;
 	}
+	if (!hub)
+		me.playNowPending = 0;
+	if (hub != me.hubLayout)
+	{
+		// el panel de Multijugador acomoda sus botones de otra forma; se hace al
+		// empezar a dibujar la pantalla, no aquí (esto puede ocurrir a mitad del
+		// dibujo de un botón, al pulsarlo con el teclado)
+		me.hubLayout = hub;
+		me.orbitRelayout = true;
+	}
+	Orbit_showServerRows(me);
 }
 
 // ---------------------------------------------------------------- distribución
@@ -465,10 +874,24 @@ void XonoticOrbitHome_resizeNotify(entity me, vector relOrigin, vector relSize, 
 	Orbit_place(me, orbit_nav[4], 64, 592, 274, 56);
 	Orbit_place(me, orbit_nav[5], 64 + 286, 592, 274, 56);
 
-	Orbit_place(me, me.cta, ORBIT_PX + 48, ORBIT_PY + 262, ORBIT_PW - 96, 104);
-	Orbit_place(me, me.row0, ORBIT_PX + 48, ORBIT_PY + 392, ORBIT_PW - 96, 56);
-	Orbit_place(me, me.row1, ORBIT_PX + 48, ORBIT_PY + 460, ORBIT_PW - 96, 56);
-	Orbit_place(me, me.row2, ORBIT_PX + 48, ORBIT_PY + 528, ORBIT_PW - 96, 56);
+	for (int s = 0; s < 3; ++s)
+		Orbit_place(me, Orbit_serverRow(me, s), ORBIT_PX + 48, ORBIT_PY + 364 + s * 58, ORBIT_PW - 96, 52);
+	if (me.hubLayout)
+	{
+		// Multijugador: «Jugar ahora», los servidores y tres acciones en una fila
+		float w3 = (ORBIT_PW - 96 - 2 * 16) / 3;
+		Orbit_place(me, me.cta, ORBIT_PX + 48, ORBIT_PY + 210, ORBIT_PW - 96, 96);
+		Orbit_place(me, me.row0, ORBIT_PX + 48, ORBIT_PY + 552, w3, 56);
+		Orbit_place(me, me.row1, ORBIT_PX + 48 + (w3 + 16), ORBIT_PY + 552, w3, 56);
+		Orbit_place(me, me.row2, ORBIT_PX + 48 + 2 * (w3 + 16), ORBIT_PY + 552, w3, 56);
+	}
+	else
+	{
+		Orbit_place(me, me.cta, ORBIT_PX + 48, ORBIT_PY + 262, ORBIT_PW - 96, 104);
+		Orbit_place(me, me.row0, ORBIT_PX + 48, ORBIT_PY + 392, ORBIT_PW - 96, 56);
+		Orbit_place(me, me.row1, ORBIT_PX + 48, ORBIT_PY + 460, ORBIT_PW - 96, 56);
+		Orbit_place(me, me.row2, ORBIT_PX + 48, ORBIT_PY + 528, ORBIT_PW - 96, 56);
+	}
 
 	SUPER(XonoticOrbitHome).resizeNotify(me, relOrigin, relSize, absOrigin, absSize);
 }
@@ -545,6 +968,53 @@ float Orbit_drawHint(entity me, float hx, float hy, string key, string label, in
 	return hx + 30;
 }
 
+// cabecera «En línea ahora» del panel de Multijugador y, si no hay servidores que mostrar, por qué
+void Orbit_drawOnline(entity me, float px0)
+{
+	float k = me.orbitScale;
+	float hy = ORBIT_PY + 336;
+	bool live = (me.onlineHumans > 0);
+	bool waiting = (!live && !Orbit_onlineSettled(me));
+	string dots = substring("...", 0, 1 + floor(time * 3) % 3);
+
+	Orbit_fillPx(me, px0, hy + 4, 8, 8, (live ? ORBIT_C_GOOD : ORBIT_C_LINE), ((live || waiting) ? 0.6 + 0.4 * sin(time * 4) : 0.5));
+	vector fs = Orbit_size(me, 15, 15);
+	Orbit_drawSpaced(Orbit_pos(me, px0 + 20, hy), _("ONLINE NOW"), fs, ORBIT_C_LABEL, 1, 3 * k / me.size.x);
+	string st = "";
+	if (live)
+		st = strcat(((me.onlineHumans == 1) ? _("1 PLAYER") : sprintf(_("%d PLAYERS"), me.onlineHumans)), "  \xC2\xB7  ",
+			((me.onlineServers == 1) ? _("1 SERVER") : sprintf(_("%d SERVERS"), me.onlineServers)));
+	else if (waiting)
+		st = strcat(_("SEARCHING"), dots);
+	if (st != "")
+	{
+		vector p = Orbit_pos(me, ORBIT_PX + ORBIT_PW - 48, hy);
+		p.x -= Orbit_spacedWidth(st, fs, 2 * k / me.size.x);
+		Orbit_drawSpaced(p, st, fs, (live ? ORBIT_C_TEXT : ORBIT_C_LABEL), 1, 2 * k / me.size.x);
+	}
+	Orbit_fillPx(me, ORBIT_PX + 48, hy + 24, ORBIT_PW - 96, 1, ORBIT_C_LINE, 0.25);
+
+	if (!me.srv0.orbitHidden)
+		return;
+	string msg = "", sub = "";
+	if (waiting)
+		msg = strcat(_("Asking the servers who is playing"), dots);
+	else if (me.onlineReplies == 0)
+		msg = _("No server answered. Check your internet connection.");
+	else
+	{
+		msg = (live ? _("The servers with players are full or too far away.") : _("Nobody is playing online right now."));
+		sub = _("Play now starts a match against bots in the meantime.");
+	}
+	fs = Orbit_size(me, 19, 19);
+	draw_Text(Orbit_pos(me, px0, ORBIT_PY + 384), msg, fs, ORBIT_C_DESC, 1, false);
+	if (sub != "")
+	{
+		fs = Orbit_size(me, 16, 16);
+		draw_Text(Orbit_pos(me, px0, ORBIT_PY + 416), sub, fs, ORBIT_C_SUB, 1, false);
+	}
+}
+
 void XonoticOrbitHome_draw(entity me)
 {
 	float k = me.orbitScale;
@@ -571,6 +1041,14 @@ void XonoticOrbitHome_draw(entity me)
 		me.hoverNav = NULL;
 	if (me.section == 5 && me.leaveVisible != boolean(gamestatus & (GAME_ISSERVER | GAME_CONNECTED)))
 		me.selectSection(me, 5);
+	if (me.section == 1 && me.hubLayout != Orbit_hubWanted(me))
+		me.selectSection(me, 1);
+	Orbit_onlineFrame(me);
+	if (me.orbitRelayout && me.size.x > 0)
+	{
+		me.orbitRelayout = false;
+		me.resizeNotify(me, me.ModalController_initialOrigin, me.ModalController_initialSize, me.origin, me.size);
+	}
 
 	// ---- cabecera
 	vector lsz = draw_PictureSize(strcat(ORBIT_GFX, "logo"));
@@ -640,13 +1118,15 @@ void XonoticOrbitHome_draw(entity me)
 	fs = Orbit_size(me, 19, 19);
 	p = Orbit_pos(me, px0, ORBIT_PY + 170);
 	float maxw = Orbit_size(me, ORBIT_PW - 96, 0).x;
-	getWrappedLine_remaining = Orbit_sectionDescription(me.section);
-	for (int l = 0; l < 3 && getWrappedLine_remaining; ++l)
+	getWrappedLine_remaining = Orbit_sectionDescription(me.section, me.hubLayout);
+	for (int l = 0; l < (me.hubLayout ? 1 : 3) && getWrappedLine_remaining; ++l)
 	{
 		string t = getWrappedLine(maxw, fs, draw_TextWidth_WithoutColors);
 		draw_Text(p, t, fs, ORBIT_C_DESC, 1, false);
 		p.y += Orbit_size(me, 0, 28).y;
 	}
+	if (me.hubLayout)
+		Orbit_drawOnline(me, px0);
 	draw_alpha = save;
 
 	// ---- música
@@ -703,6 +1183,11 @@ void XonoticOrbitHome_draw(entity me)
 	me.row0.Container_alpha = me.row0.orbitHidden ? 0 : pa;
 	me.row1.Container_alpha = me.row1.orbitHidden ? 0 : pa;
 	me.row2.Container_alpha = me.row2.orbitHidden ? 0 : pa;
+	for (int r = 0; r < 3; ++r)
+	{
+		entity sr = Orbit_serverRow(me, r);
+		sr.Container_alpha = sr.orbitHidden ? 0 : pa;
+	}
 
 	SUPER(XonoticOrbitHome).draw(me);
 }
@@ -711,17 +1196,23 @@ void XonoticOrbitHome_draw(entity me)
 
 bool Orbit_inPanel(entity me, entity e)
 {
-	return e && (e == me.cta || e == me.row0 || e == me.row1 || e == me.row2);
+	return e && (e == me.cta || e == me.row0 || e == me.row1 || e == me.row2
+		|| e == me.srv0 || e == me.srv1 || e == me.srv2);
 }
 
+// botones del panel de arriba abajo
+const int ORBIT_PANEL_ITEMS = 7;
 entity Orbit_panelItem(entity me, int i)
 {
 	switch (i)
 	{
 		case 0: return me.cta;
-		case 1: return me.row0;
-		case 2: return me.row1;
-		case 3: return me.row2;
+		case 1: return me.srv0;
+		case 2: return me.srv1;
+		case 3: return me.srv2;
+		case 4: return me.row0;
+		case 5: return me.row1;
+		case 6: return me.row2;
 	}
 	return NULL;
 }
@@ -729,10 +1220,17 @@ entity Orbit_panelItem(entity me, int i)
 entity Orbit_panelStep(entity me, entity from, int dir)
 {
 	int cur = 0;
-	for (int i = 0; i < 4; ++i)
+	for (int i = 0; i < ORBIT_PANEL_ITEMS; ++i)
 		if (Orbit_panelItem(me, i) == from)
 			cur = i;
-	for (int j = cur + dir; j >= 0 && j < 4; j += dir)
+	if (me.hubLayout && cur >= 4)
+	{
+		// en Multijugador las tres acciones de abajo van en una sola fila
+		if (dir > 0)
+			return from;
+		cur = 4;
+	}
+	for (int j = cur + dir; j >= 0 && j < ORBIT_PANEL_ITEMS; j += dir)
 		if (!Orbit_panelItem(me, j).orbitHidden)
 			return Orbit_panelItem(me, j);
 	return from;
@@ -781,13 +1279,17 @@ float XonoticOrbitHome_keyDown(entity me, float key, float ascii, float shift)
 			me.setFocus(me, orbit_nav[5]);
 			me.selectSection(me, 5);
 		}
+		else if (me.hubLayout && (f == me.row0 || f == me.row1))
+			me.setFocus(me, ((f == me.row0) ? me.row1 : me.row2));
 		else if (!Orbit_inPanel(me, f))
 			me.setFocus(me, me.cta);
 		return 1;
 	}
 	if (left)
 	{
-		if (Orbit_inPanel(me, f))
+		if (me.hubLayout && (f == me.row1 || f == me.row2))
+			me.setFocus(me, ((f == me.row2) ? me.row1 : me.row0));
+		else if (Orbit_inPanel(me, f))
 			me.setFocus(me, orbit_nav[me.section]);
 		else if (f == orbit_nav[5])
 		{
@@ -890,6 +1392,8 @@ void XonoticOrbitHome_configureOrbitHome(entity me, entity mainwin)
 	orbit_t_input = Orbit_findClass("XonoticInputSettingsTab");
 	orbit_t_audio = Orbit_findClass("XonoticAudioSettingsTab");
 	orbit_t_credits = Orbit_findClass("XonoticCreditsDialog");
+	orbit_slist = Orbit_findClass("XonoticServerList");
+	registercvar("menu_orbit_online", "1", 0);
 
 	entity e;
 	me.chip = e = Orbit_makeButton(me, ORBIT_CHIP, -1);
@@ -924,6 +1428,21 @@ void XonoticOrbitHome_configureOrbitHome(entity me, entity mainwin)
 	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
 	me.row2 = e = Orbit_makeButton(me, ORBIT_ROW, -1);
 	me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+	for (int r = 0; r < 3; ++r)
+	{
+		e = Orbit_makeButton(me, ORBIT_SERVER, r);
+		e.onClick = Orbit_JoinRow;
+		e.onClickEntity = e;
+		e.orbitHidden = true;
+		e.disabled = true;
+		me.addItem(me, e, '0 0 0', '0.1 0.1 0', 1);
+		switch (r)
+		{
+			case 0: me.srv0 = e; break;
+			case 1: me.srv1 = e; break;
+			default: me.srv2 = e; break;
+		}
+	}
 
 	me.selectSection(me, 0);
 	me.sectionTime = -1;

@@ -22,6 +22,7 @@ const int ORBIT_ROW = 4;    // acción secundaria
 const int ORBIT_CHIP = 5;   // tarjeta del jugador
 const int ORBIT_TAB = 6;    // pestaña de Ajustes
 const int ORBIT_KEY = 7;    // tecla del pie de página (ESC ATRÁS)
+const int ORBIT_SERVER = 8; // servidor del bloque «En línea ahora» (Multijugador)
 
 .bool orbitHomeDialog;      // diálogo que se abre encima de la pantalla de inicio
 entity orbit_dialog[ORBIT_SECTIONS]; // diálogos de las secciones, en orden
@@ -41,6 +42,13 @@ CLASS(XonoticOrbitButton, Button)
 	ATTRIB(XonoticOrbitButton, orbitHome, entity);
 	ATTRIB(XonoticOrbitButton, fontSize, float, 0);
 	ATTRIB(XonoticOrbitButton, disabledAlpha, float, 0.4);
+	// ORBIT_SERVER: datos del servidor que muestra (se copian en cada repaso de la lista)
+	ATTRIB(XonoticOrbitButton, srvAddr, string);
+	ATTRIB(XonoticOrbitButton, srvName, string);
+	ATTRIB(XonoticOrbitButton, srvInfo, string);
+	ATTRIB(XonoticOrbitButton, srvHumans, int, 0);
+	ATTRIB(XonoticOrbitButton, srvMax, int, 0);
+	ATTRIB(XonoticOrbitButton, srvPing, float, 0);
 ENDCLASS(XonoticOrbitButton)
 
 CLASS(XonoticOrbitHome, InputContainer)
@@ -72,6 +80,22 @@ CLASS(XonoticOrbitHome, InputContainer)
 	ATTRIB(XonoticOrbitHome, row0, entity);
 	ATTRIB(XonoticOrbitHome, row1, entity);
 	ATTRIB(XonoticOrbitHome, row2, entity);
+	// Multijugador fuera de partida: «Jugar ahora» y los servidores con más gente
+	ATTRIB(XonoticOrbitHome, hubLayout, bool, false);
+	ATTRIB(XonoticOrbitHome, orbitRelayout, bool, false); // volver a colocar los botones del panel
+	ATTRIB(XonoticOrbitHome, srv0, entity);
+	ATTRIB(XonoticOrbitHome, srv1, entity);
+	ATTRIB(XonoticOrbitHome, srv2, entity);
+	ATTRIB(XonoticOrbitHome, onlineQueryTime, float, -1); // última vez que se pidió la lista (-1 = nunca)
+	ATTRIB(XonoticOrbitHome, onlineScanTime, float, -1);  // último repaso de las respuestas
+	ATTRIB(XonoticOrbitHome, onlineHumans, int, 0);       // jugadores (sin bots) en todos los servidores
+	ATTRIB(XonoticOrbitHome, onlineServers, int, 0);      // servidores con alguien jugando
+	ATTRIB(XonoticOrbitHome, onlineReplies, int, 0);      // servidores que respondieron
+	ATTRIB(XonoticOrbitHome, onlineBest, string);         // dirección que elegiría «Jugar ahora»
+	ATTRIB(XonoticOrbitHome, onlineBestName, string);
+	ATTRIB(XonoticOrbitHome, onlineBestHumans, int, 0);
+	ATTRIB(XonoticOrbitHome, onlineBestPing, float, 0);
+	ATTRIB(XonoticOrbitHome, playNowPending, float, 0);   // «Jugar ahora» espera respuestas hasta esta hora (0 = no)
 	// geometría (en píxeles de consola, relativa a la propia pantalla)
 	ATTRIB(XonoticOrbitHome, orbitScale, float, 1);
 	ATTRIB(XonoticOrbitHome, orbitOrigin, vector, '0 0 0');
@@ -173,3 +197,5 @@ void Orbit_fitHome(entity mainwin);
 void Orbit_OpenTarget(entity btn, entity target);
 void Orbit_selectSectionOf(entity home, entity dlg);
 bool Orbit_inPanel(entity me, entity e);
+bool Orbit_onlineSettled(entity me);
+string Orbit_playNowChoice(entity me);

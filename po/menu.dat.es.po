@@ -5,14 +5,44 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: es\n"
 
+msgid "%d PLAYERS"
+msgstr "%d JUGADORES"
+
+msgid "%d players on"
+msgstr "%d jugadores en"
+
+msgid "%d players online now"
+msgstr "%d jugadores en línea ahora"
+
+msgid "%d SERVERS"
+msgstr "%d SERVIDORES"
+
+msgid "1 PLAYER"
+msgstr "1 JUGADOR"
+
+msgid "1 player on"
+msgstr "1 jugador en"
+
+msgid "1 player online now"
+msgstr "1 jugador en línea ahora"
+
+msgid "1 SERVER"
+msgstr "1 SERVIDOR"
+
 msgid "ACTIONS"
 msgstr "ACCIONES"
+
+msgid "All servers"
+msgstr "Todos los servidores"
 
 msgid "ALL SETTINGS"
 msgstr "TODOS LOS AJUSTES"
 
 msgid "APPLIES"
 msgstr "SE APLICA"
+
+msgid "Asking the servers who is playing"
+msgstr "Preguntando a los servidores quién está jugando"
 
 msgid "BACK TO GAME"
 msgstr "VOLVER AL JUEGO"
@@ -80,6 +110,12 @@ msgstr "BUSCAR SERVIDOR"
 msgid "Find a server and fight players from all over the world, or host your own match to play with friends."
 msgstr "Busca un servidor y enfréntate a jugadores de todo el mundo, o crea tu propia partida para jugar con amigos."
 
+msgid "Finding a match"
+msgstr "Buscando partida"
+
+msgid "Finds the busiest match near you"
+msgstr "Busca la partida con más gente cerca de ti"
+
 msgid "FIRST RUN"
 msgstr "PRIMER INICIO"
 
@@ -109,6 +145,9 @@ msgstr "EN PARTIDA"
 
 msgid "INSTANT ACTION"
 msgstr "ACCIÓN INMEDIATA"
+
+msgid "Jump into the busiest match near you, or pick a server."
+msgstr "Entra a la partida con más gente cerca de ti o elige un servidor."
 
 msgid "Keyboard and mouse"
 msgstr "Teclado y ratón"
@@ -140,6 +179,15 @@ msgstr "Reproductor de música"
 msgid "NAVIGATE"
 msgstr "NAVEGAR"
 
+msgid "No server answered. Check your internet connection."
+msgstr "Ningún servidor respondió. Revisa tu conexión a internet."
+
+msgid "Nobody is playing online right now."
+msgstr "Nadie está jugando en línea ahora."
+
+msgid "Nobody is playing online right now: a match against bots"
+msgstr "Nadie juega en línea ahora: partida contra bots"
+
 msgid "NOW PLAYING"
 msgstr "SONANDO"
 
@@ -149,11 +197,20 @@ msgstr "SIN CONEXIÓN"
 msgid "ONLINE"
 msgstr "EN LÍNEA"
 
+msgid "ONLINE NOW"
+msgstr "EN LÍNEA AHORA"
+
 msgid "Online servers, your matches and profile"
 msgstr "Servidores en línea, tus partidas y tu perfil"
 
 msgid "OPEN"
 msgstr "ABRIR"
+
+msgid "PLAY NOW"
+msgstr "JUGAR AHORA"
+
+msgid "Play now starts a match against bots in the meantime."
+msgstr "«Jugar ahora» empieza una partida contra bots mientras tanto."
 
 msgid "Player profile"
 msgstr "Perfil del jugador"
@@ -188,6 +245,9 @@ msgstr "REPETICIONES"
 msgid "Replays of recorded matches"
 msgstr "Repeticiones de partidas grabadas"
 
+msgid "SEARCHING"
+msgstr "BUSCANDO"
+
 msgid "SELECT"
 msgstr "ELEGIR"
 
@@ -211,6 +271,9 @@ msgstr "PESTAÑAS"
 
 msgid "TEAM"
 msgstr "EQUIPO"
+
+msgid "The servers with players are full or too far away."
+msgstr "Los servidores con gente están llenos o muy lejos."
 
 msgid "Tune graphics, controls, audio and gameplay. Most changes apply right away."
 msgstr "Ajusta los gráficos, los controles, el audio y la jugabilidad. La mayoría de los cambios se aplican al instante."

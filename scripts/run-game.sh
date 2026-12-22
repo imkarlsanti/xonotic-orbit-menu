@@ -8,6 +8,9 @@
 #   GAME=carpeta  carga además esa carpeta de mods del perfil (-game carpeta)
 #   SOUND=1       deja el sonido activado (por defecto se lanza en silencio)
 #   USERDIR=ruta  usa otra carpeta de perfil en vez de testuser/
+#   NO_MASTERS=1  vacía los 7 servidores maestros: la lista de servidores queda vacía
+#   ALLOW_CONNECT=1 deja que «Jugar ahora» y las filas de servidores se conecten de verdad
+#                 (por defecto el menú solo anota a qué servidor entraría)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,6 +32,14 @@ args=(-basedir "$XON" -userdir "$USERDIR" -condebug
 	+vid_fullscreen 0 +vid_width 1280 +vid_height 720)
 if [ -n "${GAME-}" ]; then
 	args+=(-game "$GAME")
+fi
+if [ -z "${ALLOW_CONNECT-}" ]; then
+	args+=(+set menu_orbit_dryrun 1)
+fi
+if [ -n "${NO_MASTERS-}" ]; then
+	for m in sv_master1 sv_master2 sv_master3 sv_master4 sv_masterextra1 sv_masterextra2 sv_masterextra3; do
+		args+=(+set "$m" '""')  # entre comillas: el motor descarta los argumentos vacíos
+	done
 fi
 if [ -z "${SOUND-}" ]; then
 	args+=(+volume 0)
