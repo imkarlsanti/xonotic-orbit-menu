@@ -947,7 +947,9 @@ void XonoticServerList_drawListBoxItem(entity me, int i, vector absSize, bool is
 			theAlpha = theAlpha * (1 - SKINALPHA_SERVERLIST_FAVORITE) + SKINALPHA_SERVERLIST_FAVORITE;
 	}
 
-	if (isSelected)
+	// the first entry is selected before the user picks anything (lockedSelectedItem);
+	// it must keep its normal alpha, which tells whether the server has players
+	if (isSelected && !me.lockedSelectedItem)
 		theAlpha = 1;
 	else if (isFocused)
 		theAlpha = theAlpha * 0.5 + 0.5;
