@@ -2,6 +2,8 @@
 
 **Unofficial mod.** Orbit is not made or endorsed by Team Xonotic.
 
+Made with the help of Claude, an AI by Anthropic, which wrote most of the new code, including the scripts that draw the skin and HUD images.
+
 [Leer en español](README.es.md)
 
 ![Orbit home screen](docs/img/home-en.jpg)
@@ -12,7 +14,7 @@ Version 0.3.
 
 ## What it changes
 
-- **Home screen** with six sections: Singleplayer, Multiplayer, Media, Settings, Credits and Quit. Each one has a short description and its main actions, such as Instant action, Find a server, Demos or Graphics settings.
+- **Home screen** with six sections: Singleplayer, Multiplayer, Media, Settings, Credits and Quit. Each one has a short description and its main actions, such as Instant action, Play now, Demos or Graphics settings.
 - **Play now.** In Multiplayer, one button joins the busiest server near you. When nobody is playing online, it starts a match against bots instead. Below it, the *Online now* panel shows how many people are playing and the three busiest servers, ready to join, and the Multiplayer entry shows the player count. Bots don't count as players, and each server counts once even if it is listed twice (IPv4 and IPv6).
 - **No zoom.** Sections open full screen with a short fade, all with the same frame, tabs and bottom bar.
 - **Reorganized settings.** In Graphics, Game, Audio and Misc each setting has its own row, grouped by topic. A details panel explains the selected setting and shows its current and default values, whether it applies at once or when you press Apply, and, for graphics, what each quality preset sets it to.
@@ -53,7 +55,7 @@ Every section and window in the Orbit style, the reorganized settings, the Orbit
 
 ## Install
 
-Download `zzz-orbit-menu-0.2.pk3` from [Releases](../../releases), then pick one of these two ways.
+Download `zzz-orbit-menu-0.3.pk3` from [Releases](../../releases), then pick one of these two ways.
 
 ### A. Quick: the data folder
 
@@ -77,7 +79,7 @@ This keeps the mod and its settings apart from your normal game.
 
    ```bash
    mkdir -p ~/.xonotic/mods
-   cp zzz-orbit-menu-0.2.pk3 ~/.xonotic/mods/
+   cp zzz-orbit-menu-0.3.pk3 ~/.xonotic/mods/
    ```
 
    On Windows it's `C:\Users\<your user>\Saved Games\xonotic\mods\`, and on macOS `~/Library/Application Support/xonotic/mods/`.
@@ -116,7 +118,7 @@ You need:
 
 ```bash
 XONOTIC_DIR=/path/to/Xonotic scripts/build-gmqcc.sh   # once: builds build/gmqcc
-XONOTIC_DIR=/path/to/Xonotic scripts/build-mod.sh     # builds build/zzz-orbit-menu-0.2.pk3
+XONOTIC_DIR=/path/to/Xonotic scripts/build-mod.sh     # builds build/zzz-orbit-menu-0.3.pk3
 ```
 
 `scripts/run-game.sh` starts the game with a test profile in `testuser/`, without touching your own settings. The scripts in `scripts/tests/` drive the menu from the console; they need a menu built with the test commands from `scripts/tests/orbittest.patch`, which `scripts/tests/build-test-menu.sh` builds.

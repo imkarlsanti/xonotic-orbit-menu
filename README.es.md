@@ -2,6 +2,8 @@
 
 **Mod no oficial.** Orbit no está hecho ni respaldado por el equipo de Xonotic.
 
+Hecho con ayuda de Claude, una IA de Anthropic, que escribió la mayor parte del código nuevo, incluidos los scripts que dibujan las imágenes de la skin y del HUD.
+
 [Read in English](README.md)
 
 ![Pantalla de inicio de Orbit](docs/img/home-es.jpg)
@@ -12,7 +14,7 @@ Versión 0.3.
 
 ## Qué cambia
 
-- **Pantalla de inicio** con seis secciones: Un jugador, Multijugador, Multimedia, Ajustes, Créditos y Salir. Cada una trae una descripción corta y sus acciones principales, como Acción inmediata, Buscar servidor, Demos o Gráficos.
+- **Pantalla de inicio** con seis secciones: Un jugador, Multijugador, Multimedia, Ajustes, Créditos y Salir. Cada una trae una descripción corta y sus acciones principales, como Acción inmediata, Jugar ahora, Demos o Gráficos.
 - **Jugar ahora.** En Multijugador, un botón te mete al servidor con más gente cerca de ti. Si nadie está jugando en línea, empieza una partida contra bots. Debajo, el panel *En línea ahora* muestra cuánta gente está jugando y los tres servidores con más gente, listos para entrar, y la opción Multijugador muestra cuántos jugadores hay. Los bots no cuentan como jugadores, y cada servidor cuenta una sola vez aunque aparezca dos veces en la lista (IPv4 e IPv6).
 - **Sin zoom.** Las secciones se abren a pantalla completa con un fundido corto, todas con el mismo marco, pestañas y barra inferior.
 - **Ajustes reorganizados.** En Gráficos, Juego, Audio y Misc, cada ajuste tiene su fila, agrupada por tema. Un panel de detalles explica el ajuste elegido y muestra su valor actual y el de fábrica, si se aplica al instante o al pulsar Aplicar y, en gráficos, qué valor pone cada preajuste de calidad.
@@ -53,7 +55,7 @@ Todas las secciones y ventanas con el estilo Orbit, los ajustes reorganizados, e
 
 ## Instalación
 
-Descarga `zzz-orbit-menu-0.2.pk3` de [Releases](../../releases) y elige una de estas dos formas.
+Descarga `zzz-orbit-menu-0.3.pk3` de [Releases](../../releases) y elige una de estas dos formas.
 
 ### A. Rápida: la carpeta data
 
@@ -77,7 +79,7 @@ Así el mod y sus ajustes quedan separados de tu juego normal.
 
    ```bash
    mkdir -p ~/.xonotic/mods
-   cp zzz-orbit-menu-0.2.pk3 ~/.xonotic/mods/
+   cp zzz-orbit-menu-0.3.pk3 ~/.xonotic/mods/
    ```
 
    En Windows es `C:\Users\<tu usuario>\Saved Games\xonotic\mods\`, y en macOS `~/Library/Application Support/xonotic/mods/`.
@@ -116,7 +118,7 @@ Necesitas:
 
 ```bash
 XONOTIC_DIR=/ruta/a/Xonotic scripts/build-gmqcc.sh   # una vez: compila build/gmqcc
-XONOTIC_DIR=/ruta/a/Xonotic scripts/build-mod.sh     # genera build/zzz-orbit-menu-0.2.pk3
+XONOTIC_DIR=/ruta/a/Xonotic scripts/build-mod.sh     # genera build/zzz-orbit-menu-0.3.pk3
 ```
 
 `scripts/run-game.sh` abre el juego con un perfil de prueba en `testuser/`, sin tocar tus ajustes. Los scripts de `scripts/tests/` manejan el menú desde la consola; necesitan un menú compilado con los comandos de prueba de `scripts/tests/orbittest.patch`, que genera `scripts/tests/build-test-menu.sh`.
